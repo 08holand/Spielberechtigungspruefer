@@ -35,10 +35,7 @@ export interface DataStatus {
 }
 export interface AppearanceContext {
   confirmed: boolean;
-  higherAppearances: number;
   substituteAppearances: number;
-  sameRoundHigher: boolean;
-  sameWeekendHigher: boolean;
   parallelTeamUsed: boolean;
   latePermitConfirmed: boolean;
 }

@@ -15,10 +15,7 @@ function check(paragraph: string, title: string, detail: string, status: RuleChe
 
 const unknownContext: AppearanceContext = {
   confirmed: false,
-  higherAppearances: 0,
   substituteAppearances: 0,
-  sameRoundHigher: false,
-  sameWeekendHigher: false,
   parallelTeamUsed: false,
   latePermitConfirmed: false,
 };
@@ -69,9 +66,11 @@ export function evaluateEligibility(
       ...(appearanceHistory.unavailableTeams.length
         ? [`Nicht abrufbar: ${appearanceHistory.unavailableTeams.join(', ')}.`]
         : []),
+      'Wettbewerbe außerhalb der HMM werden in dieser Prüfung nicht berücksichtigt.',
     ]
     : [
       'Die Rangliste enthält keine vereinsweite Einsatzhistorie. Bisherige Einsätze müssen bestätigt werden.',
+      'Wettbewerbe außerhalb der HMM werden in dieser Prüfung nicht berücksichtigt.',
     ];
 
   if (player.lateRegistration && !context.latePermitConfirmed) {
@@ -80,16 +79,6 @@ export function evaluateEligibility(
     rules.push(check('§16', 'Nachmeldung und Spielberechtigung', 'Die notwendige Spielgenehmigung wurde als vorhanden angegeben.', 'pass'));
   } else {
     rules.push(check('§16', 'Nachmeldung', 'Keine a-Nummer erkannt; für diesen Spieler ist die Nachmelderegel nicht einschlägig.', 'pass'));
-  }
-
-  if (context.confirmed && context.higherAppearances >= 3) {
-    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Mindestens drei Einsätze in Bundesliga oder Oberliga-Nord angegeben; Einsätze in niedrigeren HMM-Ligen sind nicht zulässig.', 'fail'));
-  } else if (context.confirmed && (context.sameRoundHigher || context.sameWeekendHigher)) {
-    rules.push(check('§14', 'Einsatz in derselben Runde bzw. am selben Wochenende', 'Ein Einsatz in Bundesliga oder Oberliga-Nord schließt die parallele Aufstellung in einer niedrigeren HMM-Liga aus.', 'fail'));
-  } else if (context.confirmed) {
-    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Die bestätigten Einsätze aus Bundesliga und Oberliga-Nord begründen keine bekannte Sperre.', 'pass'));
-  } else {
-    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Einsätze in Bundesliga oder Oberliga-Nord stehen nicht in den HMM-Ergebnissen und müssen separat bestätigt werden.', 'unknown'));
   }
 
   if (!targetTeam) {
