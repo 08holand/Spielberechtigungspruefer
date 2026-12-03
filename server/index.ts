@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { createServer as createViteServer } from 'vite';
 import { CLUBS } from '../shared/clubs';
-import { LEAGUES, type DataStatus, type RankingData } from '../shared/types';
+import { TARGET_LEAGUES, type DataStatus, type RankingData } from '../shared/types';
 import { evaluateEligibility } from './eligibility';
 import { fetchRankingData, SOURCE_URL } from './scraper';
 import { fetchClubAppearanceHistory } from './team-appearances';
@@ -11,7 +11,7 @@ import { fetchClubAppearanceHistory } from './team-appearances';
 const app = express();
 const port = Number(process.env.PORT) || 5000;
 const production = process.env.NODE_ENV === 'production';
-const leagueSchema = z.enum(LEAGUES);
+const leagueSchema = z.enum(TARGET_LEAGUES);
 let cache: RankingData | null = JSON.parse(
   readFileSync(new URL('./data/hmm2026-seed.json', import.meta.url), 'utf8'),
 ) as RankingData;
@@ -35,8 +35,8 @@ function status(): DataStatus {
       sourceMode === 'bundled'
         ? 'Offline-Kopie der HMM-Rangliste, Quellenstand 19. Juni 2026. Die Live-Aktualisierung ist derzeit nicht erreichbar.'
         : 'Die Rangliste ist auf dem Stand vom 19. Juni 2026; Einzelergebnisse werden für ausgewählte Mannschaften separat geladen.',
-      'Die Saison-Einsatzhistorie wird beim Prüfen aus den offiziellen Einzelergebnissen geladen.',
-      'Nur HMM-Wettbewerbe werden in dieser Prüfung berücksichtigt.',
+      'Einsatzhistorien werden für den ausgewählten Verein aus den offiziellen Einzelergebnissen geladen.',
+      'Die Prüfung umfasst HMM-Mannschaften bis einschließlich Landesliga. Oberliga, Bundesliga und weitere höhere Wettbewerbe werden nicht berücksichtigt.',
     ],
     error: refreshError,
   };

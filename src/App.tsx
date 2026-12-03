@@ -21,7 +21,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { LEAGUES, type AppearanceContext, type Club, type DataStatus, type EligibilityResult, type League, type RuleCheck, type Team } from '../shared/types';
+import { TARGET_LEAGUES, type AppearanceContext, type Club, type DataStatus, type EligibilityResult, type RuleCheck, type TargetLeague, type Team } from '../shared/types';
 
 const DEFAULT_CLUB = 'STP';
 const RANK_PATTERN = /^\d+[a-z]?$/i;
@@ -162,7 +162,7 @@ function App() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [dataStatus, setDataStatus] = useState<DataStatus | null>(null);
   const [selectedClub, setSelectedClub] = useState(DEFAULT_CLUB);
-  const [targetLeague, setTargetLeague] = useState<League>('Stadtliga');
+  const [targetLeague, setTargetLeague] = useState<TargetLeague>('Stadtliga');
   const [targetTeam, setTargetTeam] = useState('');
   const [ranking, setRanking] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -175,10 +175,7 @@ function App() {
   const [result, setResult] = useState<EligibilityResult | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyConfirmed, setHistoryConfirmed] = useState(false);
-  const [higherAppearances, setHigherAppearances] = useState(0);
   const [substituteAppearances, setSubstituteAppearances] = useState(0);
-  const [sameRoundHigher, setSameRoundHigher] = useState(false);
-  const [sameWeekendHigher, setSameWeekendHigher] = useState(false);
   const [parallelTeamUsed, setParallelTeamUsed] = useState(false);
   const [latePermitConfirmed, setLatePermitConfirmed] = useState(false);
 
@@ -254,18 +251,14 @@ function App() {
       setFormError('Bitte geben Sie eine Ranglistennummer ein, zum Beispiel 8 oder 2a.');
       return;
     }
-    if (!LEAGUES.includes(targetLeague)) {
+    if (!TARGET_LEAGUES.includes(targetLeague)) {
       setFormError('Bitte wählen Sie eine gültige Liga aus.');
       return;
     }
-    const hasHistoryData = historyConfirmed || higherAppearances > 0 || substituteAppearances > 0
-      || sameRoundHigher || sameWeekendHigher || parallelTeamUsed || latePermitConfirmed;
+    const hasHistoryData = historyConfirmed || substituteAppearances > 0 || parallelTeamUsed || latePermitConfirmed;
     const context: AppearanceContext | undefined = hasHistoryData ? {
       confirmed: historyConfirmed,
-      higherAppearances,
       substituteAppearances,
-      sameRoundHigher,
-      sameWeekendHigher,
       parallelTeamUsed,
       latePermitConfirmed,
     } : undefined;
@@ -324,7 +317,7 @@ function App() {
                 <h2 id="checker-title">Spieler prüfen</h2>
                 <p>Verein, Ranglistenplatz und Einsatzliga eingeben.</p>
               </div>
-              <span className="step-mark"><ShieldCheck size={13} aria-hidden="true" /> §13–§16</span>
+              <span className="step-mark"><ShieldCheck size={13} aria-hidden="true" /> §13 · §15 · §16</span>
             </div>
 
             {isLoading ? (
@@ -355,17 +348,23 @@ function App() {
                   <div className="field">
                     <label className="field-label" htmlFor="ranking"><Hash size={14} aria-hidden="true" /> Ranglistennummer <span className="required">Pflichtfeld</span></label>
                     <div className="input-wrap">
-                      <input id="ranking" className="control rank-input" value={ranking} onChange={(event) => { setRanking(event.target.value); setResult(null); }} placeholder="z. B. 8 oder 2a" autoComplete="off" inputMode="text" aria-describedby="rank-hint" maxLength={8} />
+                      <input id="ranking" className="control rank-input" value={ranking} onChange={(event) => { setRanking(event.target.value); setResult(null); setLatePermitConfirmed(false); }} placeholder="z. B. 8 oder 2a" autoComplete="off" inputMode="text" aria-describedby="rank-hint" maxLength={8} />
                     </div>
                     <span className="field-hint" id="rank-hint">Nummer laut aktueller Vereinsrangliste.</span>
                     {ranking.toLowerCase().endsWith('a') && <span className="rank-note"><Info size={12} aria-hidden="true" /> Nachmeldung — Sonderregel §16</span>}
+                    {ranking.toLowerCase().endsWith('a') && (
+                      <label className="check-option rank-permit">
+                        <input type="checkbox" checked={latePermitConfirmed} onChange={(event) => setLatePermitConfirmed(event.target.checked)} />
+                        Erforderliche Spielgenehmigung für Nachmeldung liegt vor
+                      </label>
+                    )}
                   </div>
 
                   <div className="field">
                     <label className="field-label" htmlFor="league"><Activity size={14} aria-hidden="true" /> Ziel-Liga <span className="required">Pflichtfeld</span></label>
                     <div className="input-wrap">
-                      <select id="league" className="control select-control" value={targetLeague} onChange={(event) => { setTargetLeague(event.target.value as League); setTargetTeam(''); setResult(null); }}>
-                        {LEAGUES.map((league) => <option key={league} value={league}>{league}</option>)}
+                      <select id="league" className="control select-control" value={targetLeague} onChange={(event) => { setTargetLeague(event.target.value as TargetLeague); setTargetTeam(''); setResult(null); }}>
+                         {TARGET_LEAGUES.map((league) => <option key={league} value={league}>{league}</option>)}
                       </select>
                       <ChevronDown className="select-chevron" size={15} aria-hidden="true" />
                     </div>
@@ -388,33 +387,26 @@ function App() {
                   <button className="details-toggle" type="button" aria-expanded={historyOpen} onClick={() => setHistoryOpen((open) => !open)}>
                     <span>
                       <span className="details-title"><Clock3 size={16} aria-hidden="true" /> Einsatzhistorie ergänzen</span>
-                      <span className="details-subtitle">Nur für Einsätze, die nicht in den HMM-Ergebnissen stehen</span>
+                      <span className="details-subtitle">Nur für fehlende Angaben aus HMM-Ergebnissen</span>
                     </span>
                     <ChevronDown size={17} className={`chevron-rotate ${historyOpen ? 'open' : ''}`} aria-hidden="true" />
                   </button>
 
                   {historyOpen && (
                     <div className="history-fields">
-                      <p className="history-intro"><Info size={14} aria-hidden="true" /> Die HMM-Einsätze werden automatisch geladen. Hier nur zusätzliche Einsätze ergänzen, die nicht in den HMM-Ergebnissen stehen.</p>
+                      <p className="history-intro"><Info size={14} aria-hidden="true" /> Die HMM-Einsätze werden automatisch geladen. Ergänzen Sie hier nur fehlende HMM-Angaben; Oberliga, Bundesliga und weitere Wettbewerbe oberhalb der Landesliga werden nicht berücksichtigt.</p>
                       <label className="confirm-row">
                         <input type="checkbox" checked={historyConfirmed} onChange={(event) => setHistoryConfirmed(event.target.checked)} />
                         <span className="confirm-copy"><strong>Meine Angaben sind vollständig und bestätigt</strong><span>Ohne Bestätigung behandelt die Prüfung diese Angaben als unsicher.</span></span>
                       </label>
                       <div className="history-grid">
                         <div className="history-number">
-                          <label htmlFor="higher-appearances">Einsätze in Bundesliga/Oberliga-Nord</label>
-                          <input id="higher-appearances" className="small-number" type="number" min="0" max="99" value={higherAppearances} onChange={(event) => setHigherAppearances(Math.max(0, Number(event.target.value)))} />
-                        </div>
-                        <div className="history-number">
-                          <label htmlFor="substitute-appearances">Ersatz-Einsätze bei Lücken</label>
+                          <label htmlFor="substitute-appearances">Ersatzeinsätze aus fehlenden HMM-Daten</label>
                           <input id="substitute-appearances" className="small-number" type="number" min="0" max="99" value={substituteAppearances} onChange={(event) => setSubstituteAppearances(Math.max(0, Number(event.target.value)))} />
                         </div>
                       </div>
                       <div className="history-checks">
-                        <label className="check-option"><input type="checkbox" checked={sameRoundHigher} onChange={(event) => setSameRoundHigher(event.target.checked)} /> In dieser Runde bereits in Bundesliga/Oberliga-Nord eingesetzt</label>
-                        <label className="check-option"><input type="checkbox" checked={sameWeekendHigher} onChange={(event) => setSameWeekendHigher(event.target.checked)} /> Am selben Wochenende bereits in Bundesliga/Oberliga-Nord eingesetzt</label>
                         <label className="check-option"><input type="checkbox" checked={parallelTeamUsed} onChange={(event) => setParallelTeamUsed(event.target.checked)} /> Bereits für ein Team derselben oder parallelen Klasse eingesetzt</label>
-                        <label className="check-option"><input type="checkbox" checked={latePermitConfirmed} onChange={(event) => setLatePermitConfirmed(event.target.checked)} /> Erforderliche Spielgenehmigung für Nachmeldung liegt vor</label>
                       </div>
                     </div>
                   )}
@@ -450,6 +442,7 @@ function App() {
                   ? 'Die Prüfung stützt sich auf den abgerufenen Ranglistenstand. Angaben zur Einsatzhistorie können zusätzliche Bestätigung erfordern.'
                   : 'Ohne verfügbare Ranglistendaten kann keine verlässliche Spielberechtigung ermittelt werden.')}
               </p>
+              <p className="scope-note"><strong>Geltungsbereich:</strong> Die Prüfung umfasst HMM-Mannschaften bis einschließlich Landesliga. Oberliga, Bundesliga und weitere höhere Wettbewerbe sind getrennt und werden nicht berücksichtigt.</p>
               <div className="data-stats">
                 <div className="data-stat"><strong>{dataStatus?.playerCount ?? '—'}</strong><span>Spieler erfasst</span></div>
                 <div className="data-stat"><strong>{dataStatus?.teamCount ?? '—'}</strong><span>Mannschaften</span></div>
@@ -479,7 +472,7 @@ function App() {
               <p>Die Prüfung ordnet Daten und Regeln ein. Sie macht sichtbar, wo eine Entscheidung belastbar ist und wo es noch Rückfragen braucht.</p>
               <div className="guide-steps">
                 <div className="guide-step"><span className="guide-step-num">01</span><div><strong>Rangliste</strong><span>Verein und Nummer müssen zum HMM-Datensatz passen.</span></div></div>
-                <div className="guide-step"><span className="guide-step-num">02</span><div><strong>Einsatzregeln</strong><span>§13–§16 werden für die gewählte Liga berücksichtigt.</span></div></div>
+                <div className="guide-step"><span className="guide-step-num">02</span><div><strong>Einsatzregeln</strong><span>§13, §15 und §16 werden geprüft; höhere Wettbewerbe außerhalb der HMM bleiben außen vor.</span></div></div>
                 <div className="guide-step"><span className="guide-step-num">03</span><div><strong>Offene Punkte</strong><span>Unbekanntes bleibt als offen markiert — nicht als Freigabe.</span></div></div>
               </div>
             </section>

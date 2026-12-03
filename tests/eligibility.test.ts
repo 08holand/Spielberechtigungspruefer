@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateEligibility } from '../server/eligibility';
 import { parseRankingPage } from '../server/scraper';
-import { LEAGUES, type RankingData, type TeamAppearanceHistory } from '../shared/types';
+import { TARGET_LEAGUES, type RankingData } from '../shared/types';
 
 const fixture: RankingData = {
   fetchedAt: '2026-10-23T10:00:00.000Z',
@@ -21,17 +21,23 @@ const fixture: RankingData = {
   ],
 };
 
-test('distinguishes roster eligibility from incomplete appearance history', () => {
+test('allows a core-team player without external-league history', () => {
   const result = evaluateEligibility(fixture, { clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2 });
-  assert.equal(result?.verdict, 'conditional');
+  assert.equal(result?.verdict, 'eligible');
   assert.ok(result?.checks.some((item) => item.paragraph === '§13' && item.status === 'pass'));
-  assert.ok(result?.checks.some((item) => item.status === 'unknown'));
+  assert.ok(result?.checks.every((item) => item.paragraph !== '§14'));
+});
+
+test('keeps substitute eligibility unknown when HMM appearance history is missing', () => {
+  const result = evaluateEligibility(fixture, { clubCode: 'STP', ranking: '21', targetLeague: 'Kreisliga', targetTeam: 2 });
+  assert.equal(result?.verdict, 'conditional');
+  assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'unknown'));
 });
 
 test('blocks a fourth reported substitute appearance', () => {
   const result = evaluateEligibility(fixture, {
     clubCode: 'STP', ranking: '21', targetLeague: 'Kreisliga', targetTeam: 2,
-    context: { confirmed: true, higherAppearances: 0, substituteAppearances: 3, sameRoundHigher: false, sameWeekendHigher: false, parallelTeamUsed: false, latePermitConfirmed: false },
+    context: { confirmed: true, substituteAppearances: 3, parallelTeamUsed: false, latePermitConfirmed: false },
   });
   assert.equal(result?.verdict, 'ineligible');
   assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'));
@@ -40,11 +46,22 @@ test('blocks a fourth reported substitute appearance', () => {
 test('marks one remaining substitute appearance as restricted', () => {
   const result = evaluateEligibility(fixture, {
     clubCode: 'STP', ranking: '21', targetLeague: 'Kreisliga', targetTeam: 2,
-    context: { confirmed: true, higherAppearances: 0, substituteAppearances: 2, sameRoundHigher: false, sameWeekendHigher: false, parallelTeamUsed: false, latePermitConfirmed: false },
+    context: { confirmed: true, substituteAppearances: 2, parallelTeamUsed: false, latePermitConfirmed: false },
   });
   assert.equal(result?.verdict, 'conditional');
   assert.equal(result?.remainingSubstitutions, 1);
   assert.match(result?.explanation ?? '', /höchstens einmal/);
+});
+
+test('omits Landesliga from target options but keeps it in HMM roster parsing', () => {
+  assert.deepEqual(TARGET_LEAGUES, ['Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse']);
+});
+
+test('does not evaluate external higher competitions under §14', () => {
+  const result = evaluateEligibility(fixture, { clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2 });
+  assert.ok(result);
+  assert.ok(result.checks.every((item) => item.paragraph !== '§14'));
+  assert.ok(result.warnings.some((warning) => warning.includes('oberhalb der Landesliga')));
 });
 
 test('returns null when a roster number is missing', () => {
@@ -53,7 +70,7 @@ test('returns null when a roster number is missing', () => {
 
 test('parses team assignments and suffix ranks from legacy-encoded HMM HTML', () => {
   const html = `<html><body><p><small>Stand: 19. Juni 2026</small></p><div><a id="STP"></a><pre>
- STP 1 Stadtliga ADi
+STP 1 Landesliga ADi
   1Müller, Anna                1800 - 100
 </pre><pre>
 STP 2 Kreisliga BDi
@@ -64,77 +81,8 @@ STP 2 Kreisliga BDi
 </pre></div></body></html>`;
   const parsed = parseRankingPage(html);
   assert.equal(parsed.teams.length, 2);
+  assert.equal(parsed.teams[0].league, 'Landesliga');
   assert.equal(parsed.players.find((player) => player.ranking === '12a')?.lateRegistration, true);
   assert.equal(parsed.players.find((player) => player.ranking === '31')?.reserve, true);
   assert.equal(parsed.players[0].name, 'Müller, Anna');
-});
-
-function appearanceHistory(rounds: number[], complete = true): TeamAppearanceHistory {
-  return {
-    assignments: rounds.map((round) => ({
-      round,
-      teamNumber: 2,
-      teamName: 'FC St. Pauli II',
-      league: 'Kreisliga',
-    })),
-    teams: [],
-    checkedTeams: 2,
-    availableTeams: complete ? 2 : 1,
-    complete,
-    unavailableTeams: complete ? [] : ['FC St. Pauli III'],
-    sourceDate: '24.06.2026',
-  };
-}
-
-test('uses team history to block a fourth substitute appearance', () => {
-  const result = evaluateEligibility(
-    fixture,
-    { clubCode: 'STP', ranking: '21', targetLeague: 'Kreisliga', targetTeam: 2 },
-    appearanceHistory([1, 3, 5]),
-  );
-  assert.equal(result?.verdict, 'ineligible');
-  assert.equal(result?.remainingSubstitutions, 0);
-  assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'));
-});
-
-test('uses team history to report remaining substitute appearances', () => {
-  const result = evaluateEligibility(
-    fixture,
-    { clubCode: 'STP', ranking: '21', targetLeague: 'Kreisliga', targetTeam: 2 },
-    appearanceHistory([1, 3]),
-  );
-  assert.equal(result?.verdict, 'conditional');
-  assert.equal(result?.remainingSubstitutions, 1);
-  assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'pass'));
-});
-
-test('keeps §15 unknown when not all team pages could be checked', () => {
-  const result = evaluateEligibility(
-    fixture,
-    { clubCode: 'STP', ranking: '21', targetLeague: 'Kreisliga', targetTeam: 2 },
-    appearanceHistory([1], false),
-  );
-  assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'unknown'));
-  assert.ok(result?.warnings.some((warning) => warning.includes('unvollständig')));
-});
-
-test('exposes only supported HMM target leagues', () => {
-  assert.deepEqual(LEAGUES, ['Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse']);
-});
-
-test('uses round assignments to detect another team in the same target league', () => {
-  const history = appearanceHistory([2]);
-  history.assignments[0] = {
-    round: 2,
-    teamNumber: 4,
-    teamName: 'FC St. Pauli IV',
-    league: 'Kreisliga',
-  };
-  const result = evaluateEligibility(
-    fixture,
-    { clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2 },
-    history,
-  );
-  assert.equal(result?.verdict, 'ineligible');
-  assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'));
 });

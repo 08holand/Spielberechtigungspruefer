@@ -1,5 +1,7 @@
-export const LEAGUES = ['Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse'] as const;
+export const LEAGUES = ['Landesliga', 'Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse'] as const;
+export const TARGET_LEAGUES = ['Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse'] as const;
 export type League = typeof LEAGUES[number];
+export type TargetLeague = typeof TARGET_LEAGUES[number];
 export interface Club { code: string; name: string }
 export interface Team { clubCode: string; number: number; league: League; division: string }
 export interface Player {
@@ -42,7 +44,7 @@ export interface AppearanceContext {
 export interface CheckInput {
   clubCode: string;
   ranking: string;
-  targetLeague: League;
+  targetLeague: TargetLeague;
   targetTeam?: number;
   context?: AppearanceContext;
 }

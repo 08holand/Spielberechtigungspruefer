@@ -51,12 +51,9 @@ export function evaluateEligibility(
   const substituteAppearances = historyComplete
     ? recordedSubstituteAppearances
     : Math.max(recordedSubstituteAppearances, context.substituteAppearances);
-  const hasSubstituteLimitReached = historyComplete
-    ? recordedSubstituteAppearances >= 3
-    : recordedSubstituteAppearances >= 3 || (context.confirmed && context.substituteAppearances >= 3);
-  const parallelTeamUsed = historyComplete
-    ? recordedParallelTeamUse
-    : recordedParallelTeamUse || (context.confirmed && context.parallelTeamUsed);
+  const hasSubstituteLimitReached = recordedSubstituteAppearances >= 3
+    || (context.confirmed && context.substituteAppearances >= 3);
+  const parallelTeamUsed = recordedParallelTeamUse || (context.confirmed && context.parallelTeamUsed);
   const rules: RuleCheck[] = [];
   const warnings: string[] = appearanceHistory
     ? [
@@ -66,11 +63,11 @@ export function evaluateEligibility(
       ...(appearanceHistory.unavailableTeams.length
         ? [`Nicht abrufbar: ${appearanceHistory.unavailableTeams.join(', ')}.`]
         : []),
-      'Wettbewerbe außerhalb der HMM werden in dieser Prüfung nicht berücksichtigt.',
+      'Oberliga, Bundesliga und weitere Wettbewerbe oberhalb der Landesliga sind getrennt von der HMM und werden nicht berücksichtigt.',
     ]
     : [
       'Die Rangliste enthält keine vereinsweite Einsatzhistorie. Bisherige Einsätze müssen bestätigt werden.',
-      'Wettbewerbe außerhalb der HMM werden in dieser Prüfung nicht berücksichtigt.',
+      'Oberliga, Bundesliga und weitere Wettbewerbe oberhalb der Landesliga sind getrennt von der HMM und werden nicht berücksichtigt.',
     ];
 
   if (player.lateRegistration && !context.latePermitConfirmed) {
@@ -102,7 +99,7 @@ export function evaluateEligibility(
   } else {
     const parallelClass = targetTeam.league === player.league;
     if (parallelClass && parallelTeamUsed) {
-      rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie zeigt einen Einsatz für eine andere Mannschaft derselben oder einer parallelen Klasse.', 'fail'));
+      rules.push(check('§15', 'Parallele Mannschaften', 'Es wurde angegeben, dass der Spieler bereits für eine andere Mannschaft derselben oder einer parallelen Klasse eingesetzt wurde.', 'fail'));
     } else if (parallelClass && !historyComplete && !context.confirmed) {
       rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie ist nicht vollständig genug, um parallele Mannschaftseinsätze auszuschließen.', 'unknown'));
     } else if (hasSubstituteLimitReached) {
@@ -115,7 +112,7 @@ export function evaluateEligibility(
   }
 
   if (parallelTeamUsed && !rules.some((rule) => rule.paragraph === '§15' && rule.status === 'fail')) {
-    rules.push(check('§15', 'Mehrfachaufstellung', 'Die Einsatzhistorie zeigt einen Einsatz für eine andere Mannschaft derselben oder einer parallelen Klasse.', 'fail'));
+    rules.push(check('§15', 'Mehrfachaufstellung', 'Eine Aufstellung für dieselbe oder eine parallele Klasse wurde angegeben.', 'fail'));
   } else if ((historyComplete || context.confirmed) && targetTeam && !parallelTeamUsed) {
     rules.push(check('§15', 'Mehrfachaufstellung', 'Kein Einsatz für eine weitere Mannschaft derselben oder parallelen Klasse angegeben.', 'pass'));
   }
@@ -135,14 +132,10 @@ export function evaluateEligibility(
     explanation: restricted
       ? 'Der Einsatz ist laut den angegebenen bisherigen Einsätzen noch höchstens einmal als Ersatzspieler möglich (§15).'
       : verdict === 'eligible'
-      ? 'Die Ranglisten- und erfassten HMM-Ergebnisdaten zeigen keine Sperre.'
+      ? 'Die geprüften Angaben zeigen keine Sperre. Bitte gleiche die Einsatzhistorie vor dem Aufstellen mit den offiziellen Spielberichten ab.'
       : verdict === 'ineligible'
         ? 'Mindestens eine angegebene oder aus der Rangliste erkennbare Regel steht dem Einsatz entgegen.'
-        : appearanceHistory && historyComplete
-          ? 'Alle erfassten HMM-Einsätze wurden berücksichtigt. Prüfen Sie noch die oben genannten offenen Angaben.'
-          : appearanceHistory
-            ? 'Die HMM-Einsatzhistorie konnte nicht vollständig geladen werden. Prüfen Sie die fehlenden Mannschaftsseiten und offenen Angaben.'
-            : 'Die Rangliste allein reicht für eine sichere Entscheidung nicht aus. Ergänzen Sie die fehlende Einsatzhistorie.',
+        : 'Die Rangliste allein reicht für eine sichere Entscheidung nicht aus. Ergänze die Einsatzhistorie und gleiche sie mit den offiziellen Spielberichten ab.',
     player,
     targetTeam,
     teamAppearances: null,

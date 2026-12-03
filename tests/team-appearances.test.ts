@@ -42,5 +42,5 @@ test('reports zero only when a valid results table omits the player', () => {
     rounds: [],
     sourceDate: null,
   });
-  assert.equal(parseTeamAppearances('\r\n\r\n', '999'), null);
+  assert.equal(parseTeamAppearances('', '999'), null);
 });
