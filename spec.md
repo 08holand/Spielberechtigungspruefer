@@ -29,7 +29,7 @@ Chess players in the Hamburger Schachverband need to know whether they are eligi
 - Scraped data is fetched at app startup (or on demand via a "Daten aktualisieren" button) and cached in memory.
 - The scraper runs server-side (Next.js API route or similar) to avoid CORS issues.
 
-#### Eligibility Rules (§13, §15, §16)
+#### Eligibility Rules (§13–§16)
 
 The app evaluates the following rules in order and returns a verdict with an explanation.
 
@@ -40,10 +40,11 @@ The app evaluates the following rules in order and returns a verdict with an exp
 - The 2nd team holds positions 11–18 (+ 19, 20), and so on in increments of 10.
 - Youth players (≤20 years at registration deadline) may extend a team's roster at positions 17 and 18.
 
-**Scope limitation — Higher competitions**
-- The checker does not evaluate appearances in competitions above the Landesliga because they are separate from the HMM.
-- Such appearances do not affect eligibility verdicts and are not collected by the app.
-- Landesliga is kept in roster data where needed, but is not offered as a target league.
+**§14 — Einsätze in höheren Wettbewerben**
+- Competitions above Landesliga are separate from the HMM and are not included in its result pages.
+- The user enters the count of appearances in those leagues; three or more blocks a lower HMM appearance.
+- The user confirms whether the player already appeared in a higher league in the same round; if so, the HMM appearance is blocked.
+- Landesliga remains in roster data where needed, but is not offered as a target league.
 
 **§15 — Einsatz von Ersatzspielern in der Stadtliga bis zur letzten Spielklasse**
 - A substitute player from a lower-ranked team or reserve list may be used in a higher-ranked team.
@@ -79,7 +80,7 @@ The explanation is shown in German.
 2. The Mannschaft dropdown lists all 39 Hamburger Schachverband member clubs, sorted alphabetically.
 3. The target-Liga dropdown lists the 5 supported HMM league levels and omits Landesliga.
 4. A specific Zielmannschaft is required; submitting with a valid ranking number, club, target league, and team returns a verdict within 3 seconds.
-5. The verdict applies §§13, 15, and 16; competitions above Landesliga do not affect the result.
+5. The verdict applies §§13–§16; §14 uses the manually entered external-league count and same-round confirmation.
 6. If the player's Ranglistennummer is not found in the selected club's ranking list, the app shows an appropriate error message.
 7. The scraper successfully parses the HMM 2026 ranking list page and extracts player positions, team assignments, and substitute usage counts.
 8. A "Daten aktualisieren" button allows the user to re-fetch the latest ranking list data.

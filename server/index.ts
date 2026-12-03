@@ -36,7 +36,7 @@ function status(): DataStatus {
         ? 'Offline-Kopie der HMM-Rangliste, Quellenstand 19. Juni 2026. Die Live-Aktualisierung ist derzeit nicht erreichbar.'
         : 'Die Rangliste ist auf dem Stand vom 19. Juni 2026; Einzelergebnisse werden für ausgewählte Mannschaften separat geladen.',
       'Einsatzhistorien werden für den ausgewählten Verein aus den offiziellen Einzelergebnissen geladen.',
-      'Die Prüfung umfasst HMM-Mannschaften bis einschließlich Landesliga. Oberliga, Bundesliga und weitere höhere Wettbewerbe werden nicht berücksichtigt.',
+      'Einsätze in höheren Ligen sind nicht automatisch enthalten und müssen für §14 manuell angegeben werden.',
     ],
     error: refreshError,
   };
@@ -92,7 +92,8 @@ const requestSchema = z.object({
   targetTeam: z.number().int().positive(),
   context: z.object({
     confirmed: z.boolean(),
-    substituteAppearances: z.number().int().min(0).max(20),
+    externalLeagueAppearances: z.number().int().min(0).max(20),
+    sameRoundHigher: z.boolean(),
     parallelTeamUsed: z.boolean(),
     latePermitConfirmed: z.boolean(),
   }).optional(),

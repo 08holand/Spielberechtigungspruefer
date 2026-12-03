@@ -15,7 +15,8 @@ function check(paragraph: string, title: string, detail: string, status: RuleChe
 
 const unknownContext: AppearanceContext = {
   confirmed: false,
-  substituteAppearances: 0,
+  externalLeagueAppearances: 0,
+  sameRoundHigher: false,
   parallelTeamUsed: false,
   latePermitConfirmed: false,
 };
@@ -46,11 +47,8 @@ export function evaluateEligibility(
   const recordedParallelTeamUse = Boolean(targetTeam && assignments.some(
     (appearance) => appearance.teamNumber !== targetTeam.number && appearance.league === targetTeam.league,
   ));
-  const substituteAppearances = historyComplete
-    ? recordedSubstituteAppearances
-    : Math.max(recordedSubstituteAppearances, context.substituteAppearances);
-  const hasSubstituteLimitReached = recordedSubstituteAppearances >= 3
-    || (context.confirmed && context.substituteAppearances >= 3);
+  const substituteAppearances = recordedSubstituteAppearances;
+  const hasSubstituteLimitReached = recordedSubstituteAppearances >= 3;
   const parallelTeamUsed = recordedParallelTeamUse || (context.confirmed && context.parallelTeamUsed);
   const rules: RuleCheck[] = [];
   const warnings: string[] = appearanceHistory
@@ -61,11 +59,11 @@ export function evaluateEligibility(
       ...(appearanceHistory.unavailableTeams.length
         ? [`Nicht abrufbar: ${appearanceHistory.unavailableTeams.join(', ')}.`]
         : []),
-      'Oberliga, Bundesliga und weitere Wettbewerbe oberhalb der Landesliga sind getrennt von der HMM und werden nicht berücksichtigt.',
+      'Höhere Wettbewerbe wie Oberliga und Bundesliga sind nicht in den HMM-Ergebnissen enthalten und müssen für §14 manuell angegeben werden.',
     ]
     : [
       'Die Rangliste enthält keine vereinsweite Einsatzhistorie. Bisherige Einsätze müssen bestätigt werden.',
-      'Oberliga, Bundesliga und weitere Wettbewerbe oberhalb der Landesliga sind getrennt von der HMM und werden nicht berücksichtigt.',
+      'Höhere Wettbewerbe wie Oberliga und Bundesliga sind nicht in den HMM-Ergebnissen enthalten und müssen für §14 manuell angegeben werden.',
     ];
 
   if (player.lateRegistration && !context.latePermitConfirmed) {
@@ -76,14 +74,24 @@ export function evaluateEligibility(
     rules.push(check('§16', 'Nachmeldung', 'Keine a-Nummer erkannt; für diesen Spieler ist die Nachmelderegel nicht einschlägig.', 'pass'));
   }
 
+  if (context.externalLeagueAppearances >= 3) {
+    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Mindestens drei Einsätze in höheren, nicht zur HMM gehörenden Ligen angegeben; ein Einsatz in einer niedrigeren HMM-Liga ist nicht zulässig.', 'fail'));
+  } else if (context.sameRoundHigher) {
+    rules.push(check('§14', 'Einsatz in derselben Runde', 'Ein Einsatz in einer höheren Spielklasse in derselben Runde schließt die Aufstellung in einer HMM-Liga aus.', 'fail'));
+  } else if (context.confirmed) {
+    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Die bestätigten Angaben zu höheren Spielklassen begründen keine Sperre nach §14.', 'pass'));
+  } else {
+    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Höhere Ligen sind nicht in den HMM-Ergebnissen enthalten. Anzahl und Rundeneinsatz müssen bestätigt werden.', 'unknown'));
+  }
+
   if (!targetTeam) {
     rules.push(check('§13', 'Mannschaft und Brettfolge', 'Für diese Klasse ist keine Zielmannschaft in der veröffentlichten Rangliste verfügbar. Die Mannschaftszuordnung und Brettfolge lassen sich deshalb nicht bestätigen.', 'unknown'));
   } else if (player.reserve && lowestTeamNumber === targetTeam.number) {
     rules.push(check('§13', 'Reserveliste und Zielmannschaft', 'Die Reserveliste darf laut Regelung unbegrenzt in der niedrigsten Mannschaft eingesetzt werden.', 'pass'));
   } else if (player.reserve) {
     if (hasSubstituteLimitReached) {
-      rules.push(check('§15', 'Ersatzeinsätze', `Bereits ${Math.max(recordedSubstituteAppearances, context.substituteAppearances)} Ersatzeinsätze erfasst; ein weiterer Einsatz in einer höheren Mannschaft ist nicht zulässig.`, 'fail'));
-    } else if (!historyComplete && !context.confirmed) {
+      rules.push(check('§15', 'Ersatzeinsätze', `Bereits ${recordedSubstituteAppearances} Ersatzeinsätze erfasst; ein weiterer Einsatz in einer höheren Mannschaft ist nicht zulässig.`, 'fail'));
+    } else if (!historyComplete) {
       rules.push(check('§15', 'Ersatzeinsätze', 'Die Einsatzhistorie ist nicht vollständig genug, um die bisherigen Ersatzeinsätze sicher zu zählen.', 'unknown'));
     } else {
       rules.push(check('§15', 'Ersatzeinsätze', `Noch ${Math.max(0, 3 - substituteAppearances)} von 3 Ersatzeinsätzen verfügbar.`, 'pass'));
@@ -101,8 +109,8 @@ export function evaluateEligibility(
     } else if (parallelClass && !historyComplete && !context.confirmed) {
       rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie ist nicht vollständig genug, um parallele Mannschaftseinsätze auszuschließen.', 'unknown'));
     } else if (hasSubstituteLimitReached) {
-      rules.push(check('§15', 'Ersatzeinsätze', `Bereits ${Math.max(recordedSubstituteAppearances, context.substituteAppearances)} Ersatzeinsätze aus einer niedrigeren Mannschaft erfasst.`, 'fail'));
-    } else if (!historyComplete && !context.confirmed) {
+      rules.push(check('§15', 'Ersatzeinsätze', `Bereits ${recordedSubstituteAppearances} Ersatzeinsätze aus einer niedrigeren Mannschaft erfasst.`, 'fail'));
+    } else if (!historyComplete) {
       rules.push(check('§15', 'Ersatzeinsätze', 'Die Einsatzhistorie ist nicht vollständig genug, um die bisherigen Ersatzeinsätze sicher zu zählen.', 'unknown'));
     } else {
       rules.push(check('§15', 'Ersatzeinsätze', `Ersatz aus Mannschaft ${player.teamNumber}; noch ${Math.max(0, 3 - substituteAppearances)} von 3 Ersatzeinsätzen verfügbar.`, 'pass'));
@@ -118,7 +126,7 @@ export function evaluateEligibility(
   const hasFailure = rules.some((rule) => rule.status === 'fail');
   const hasUnknown = rules.some((rule) => rule.status === 'unknown');
   const isSubstitute = player.reserve || Boolean(targetTeam && player.teamNumber !== targetTeam.number);
-  const substituteHistoryConfirmed = historyComplete || context.confirmed || recordedSubstituteAppearances >= 3;
+  const substituteHistoryConfirmed = historyComplete || recordedSubstituteAppearances >= 3;
   const remainingSubstitutions = substituteHistoryConfirmed && isSubstitute && !(player.reserve && lowestTeamNumber === targetTeam?.number)
     ? Math.max(0, 3 - substituteAppearances)
     : null;
