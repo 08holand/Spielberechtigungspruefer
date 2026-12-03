@@ -45,7 +45,7 @@ export interface CheckInput {
   clubCode: string;
   ranking: string;
   targetLeague: TargetLeague;
-  targetTeam?: number;
+  targetTeam: number;
   context?: AppearanceContext;
 }
 export interface RuleCheck { paragraph: string; title: string; detail: string; status: 'pass' | 'fail' | 'unknown' }

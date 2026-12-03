@@ -31,13 +31,11 @@ export function evaluateEligibility(
   if (!player) return null;
 
   const context = input.context ?? unknownContext;
-  const targetTeam: Team | null = input.targetTeam === undefined
-    ? null
-    : data.teams.find(
-      (team) => team.clubCode === input.clubCode
-        && team.number === input.targetTeam
-        && team.league === input.targetLeague,
-    ) ?? null;
+  const targetTeam: Team | null = data.teams.find(
+    (team) => team.clubCode === input.clubCode
+      && team.number === input.targetTeam
+      && team.league === input.targetLeague,
+  ) ?? null;
   const clubTeams = data.teams.filter((team) => team.clubCode === input.clubCode);
   const lowestTeamNumber = clubTeams.length ? Math.max(...clubTeams.map(({ number }) => number)) : null;
   const assignments = appearanceHistory?.assignments ?? [];

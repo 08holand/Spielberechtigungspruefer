@@ -255,6 +255,11 @@ function App() {
       setFormError('Bitte wählen Sie eine gültige Liga aus.');
       return;
     }
+    const selectedNumber = Number(targetTeam);
+    if (!targetTeam || !matchingTeams.some((team) => team.number === selectedNumber)) {
+      setFormError('Bitte wählen Sie eine Zielmannschaft aus.');
+      return;
+    }
     const hasHistoryData = historyConfirmed || substituteAppearances > 0 || parallelTeamUsed || latePermitConfirmed;
     const context: AppearanceContext | undefined = hasHistoryData ? {
       confirmed: historyConfirmed,
@@ -262,7 +267,6 @@ function App() {
       parallelTeamUsed,
       latePermitConfirmed,
     } : undefined;
-    const selectedNumber = targetTeam ? Number(targetTeam) : undefined;
     setIsChecking(true);
     try {
       const checked = await apiRequest<EligibilityResult>('/api/check', {
@@ -271,7 +275,7 @@ function App() {
           clubCode: selectedClub,
           ranking: normalizedRanking,
           targetLeague,
-          ...(selectedNumber !== undefined ? { targetTeam: selectedNumber } : {}),
+          targetTeam: selectedNumber,
           ...(context ? { context } : {}),
         }),
       });
@@ -372,15 +376,15 @@ function App() {
                   </div>
 
                   <div className="field full">
-                    <label className="field-label" htmlFor="team"><Layers3 size={14} aria-hidden="true" /> Zielmannschaft <span className="field-hint">optional</span></label>
+                    <label className="field-label" htmlFor="team"><Layers3 size={14} aria-hidden="true" /> Zielmannschaft <span className="required">Pflichtfeld</span></label>
                     <div className="input-wrap">
-                      <select id="team" className="control select-control" value={targetTeam} onChange={(event) => { setTargetTeam(event.target.value); setResult(null); }} disabled={isLoadingTeams || matchingTeams.length === 0}>
-                        <option value="">{isLoadingTeams ? 'Mannschaften werden geladen …' : matchingTeams.length ? 'Keine bestimmte Mannschaft' : 'Keine Mannschaft in dieser Liga gefunden'}</option>
+                      <select id="team" className="control select-control" value={targetTeam} onChange={(event) => { setTargetTeam(event.target.value); setResult(null); }} disabled={isLoadingTeams || matchingTeams.length === 0} required>
+                        <option value="" disabled>{isLoadingTeams ? 'Mannschaften werden geladen …' : matchingTeams.length ? 'Bitte Zielmannschaft auswählen' : 'Keine Mannschaft in dieser Liga gefunden'}</option>
                         {matchingTeams.map((team) => <option key={`${team.number}-${team.division}`} value={team.number}>Mannschaft {team.number} · {team.league} · {team.division}</option>)}
                       </select>
                       <ChevronDown className="select-chevron" size={15} aria-hidden="true" />
                     </div>
-                    <span className="field-hint">{teamsError ? `Mannschaftsliste nicht verfügbar: ${teamsError}` : 'Nur nötig, wenn die Prüfung für ein bestimmtes Team erfolgen soll.'}</span>
+                    <span className="field-hint">{teamsError ? `Mannschaftsliste nicht verfügbar: ${teamsError}` : 'Bitte wählen Sie die konkrete Mannschaft aus, in der der Spieler eingesetzt werden soll.'}</span>
                   </div>
 
                   <div className="divider" />

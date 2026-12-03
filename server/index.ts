@@ -89,7 +89,7 @@ const requestSchema = z.object({
   clubCode: z.string().length(3),
   ranking: z.string().trim().min(1).max(6).regex(/^\d{1,3}\s*[aA]?$/),
   targetLeague: leagueSchema,
-  targetTeam: z.number().int().positive().optional(),
+  targetTeam: z.number().int().positive(),
   context: z.object({
     confirmed: z.boolean(),
     substituteAppearances: z.number().int().min(0).max(20),
@@ -108,6 +108,13 @@ app.post('/api/check', async (req, res) => {
     res.status(503).json({ error: refreshError
       ? `Die Rangliste ist derzeit nicht verfügbar: ${refreshError}`
       : 'Die Rangliste wird noch geladen. Bitte versuche es gleich erneut.' });
+    return;
+  }
+  const targetTeamExists = cache.teams.some((team) => team.clubCode === parsed.data.clubCode
+    && team.number === parsed.data.targetTeam
+    && team.league === parsed.data.targetLeague);
+  if (!targetTeamExists) {
+    res.status(400).json({ error: 'Bitte wähle eine verfügbare Zielmannschaft aus.' });
     return;
   }
   const initialResult = evaluateEligibility(cache, parsed.data);

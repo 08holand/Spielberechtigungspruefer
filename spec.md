@@ -20,6 +20,7 @@ Chess players in the Hamburger Schachverband need to know whether they are eligi
    - Kreisliga
    - Kreisklasse
    - Basisklasse
+4. **Zielmannschaft** — required dropdown of teams in the selected target league; no “Keine bestimmte Mannschaft” choice.
 
 #### Data Source
 
@@ -74,10 +75,10 @@ The explanation is shown in German.
 
 ## Acceptance Criteria
 
-1. The form renders with all three fields; Mannschaft defaults to `FC St. Pauli von 1910 e.V., Schachabteilung`.
+1. The form renders with all required fields; Mannschaft defaults to `FC St. Pauli von 1910 e.V., Schachabteilung`.
 2. The Mannschaft dropdown lists all 39 Hamburger Schachverband member clubs, sorted alphabetically.
 3. The target-Liga dropdown lists the 5 supported HMM league levels and omits Landesliga.
-4. Submitting the form with a valid Ranglistennummer, Mannschaft, and Liga returns a verdict within 3 seconds.
+4. A specific Zielmannschaft is required; submitting with a valid ranking number, club, target league, and team returns a verdict within 3 seconds.
 5. The verdict applies §§13, 15, and 16; competitions above Landesliga do not affect the result.
 6. If the player's Ranglistennummer is not found in the selected club's ranking list, the app shows an appropriate error message.
 7. The scraper successfully parses the HMM 2026 ranking list page and extracts player positions, team assignments, and substitute usage counts.

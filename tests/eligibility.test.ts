@@ -65,7 +65,7 @@ test('does not evaluate external higher competitions under §14', () => {
 });
 
 test('returns null when a roster number is missing', () => {
-  assert.equal(evaluateEligibility(fixture, { clubCode: 'STP', ranking: '999', targetLeague: 'Kreisliga' }), null);
+  assert.equal(evaluateEligibility(fixture, { clubCode: 'STP', ranking: '999', targetLeague: 'Kreisliga', targetTeam: 2 }), null);
 });
 
 test('parses team assignments and suffix ranks from legacy-encoded HMM HTML', () => {
