@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { League, Team, TeamAppearance, TeamAppearanceHistory } from '../shared/types';
 
-const SEASON = 2026;
+const DEFAULT_SEASON = 2026;
 const SOURCE_ROOT = 'https://www.hamburger-schachverband.de/hmmprog';
 const PAGE_CACHE_TTL_MS = 15 * 60 * 1000;
 
@@ -82,7 +82,7 @@ function toRoman(value: number): string {
   return result;
 }
 
-export function getTeamResultsUrl(team: Team): { teamName: string; classCode: string; url: string } | null {
+export function getTeamResultsUrl(team: Team, season = DEFAULT_SEASON): { teamName: string; classCode: string; url: string } | null {
   const baseName = TEAM_LABELS[team.clubCode];
   const leagueCode = LEAGUE_CODES[team.league];
   const divisionLetter = team.division.trim().match(/^([A-Z])/i)?.[1]?.toLowerCase();
@@ -92,7 +92,7 @@ export function getTeamResultsUrl(team: Team): { teamName: string; classCode: st
 
   const teamName = `${baseName} ${toRoman(team.number)}`;
   const classCode = `${leagueCode}${divisionLetter}`;
-  const query = new URLSearchParams({ m: teamName, kl: classCode, j: String(SEASON), dwz: '1' });
+  const query = new URLSearchParams({ m: teamName, kl: classCode, j: String(season), dwz: '1' });
   return {
     teamName,
     classCode,
@@ -144,13 +144,13 @@ function unavailable(team: Team, teamName: string, sourceUrl: string | null, err
   };
 }
 
-export async function fetchTeamAppearances(team: Team, ranking: string): Promise<TeamAppearance> {
-  const query = getTeamResultsUrl(team);
+export async function fetchTeamAppearances(team: Team, ranking: string, season = DEFAULT_SEASON): Promise<TeamAppearance> {
+  const query = getTeamResultsUrl(team, season);
   if (!query) {
     return unavailable(team, `Mannschaft ${team.number}`, null, 'Die Mannschaft konnte keiner offiziellen HMM-Ergebnisseite zugeordnet werden.');
   }
 
-  const cacheKey = `${query.classCode}:${query.teamName}`;
+  const cacheKey = `${season}:${query.classCode}:${query.teamName}`;
   let cached = pageCache.get(cacheKey);
   let usedStaleCache = false;
   if (!cached || Date.now() - cached.fetchedAt >= PAGE_CACHE_TTL_MS) {
@@ -186,8 +186,8 @@ export async function fetchTeamAppearances(team: Team, ranking: string): Promise
   };
 }
 
-export async function fetchClubAppearanceHistory(teams: Team[], ranking: string): Promise<TeamAppearanceHistory> {
-  const teamResults = await Promise.all(teams.map((team) => fetchTeamAppearances(team, ranking)));
+export async function fetchClubAppearanceHistory(teams: Team[], ranking: string, season = DEFAULT_SEASON): Promise<TeamAppearanceHistory> {
+  const teamResults = await Promise.all(teams.map((team) => fetchTeamAppearances(team, ranking, season)));
   const assignments = teamResults.flatMap((team) => team.count === null
     ? []
     : team.rounds.map((round) => ({

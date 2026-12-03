@@ -8,8 +8,8 @@
 
 ## Ranglistendaten und Grenzen
 
-- Die App verwendet die HMM-2026-Rangliste des Hamburger Schachverbands. Die gespeicherte Offline-Kopie hat den Quellenstand **19. Juni 2026**; die App versucht beim Start und auf Anforderung, aktuelle Daten abzurufen.
-- Wenn der Live-Abruf nicht möglich ist, bleibt die Kopie verfügbar. Ihre Herkunft und der Fehlschlag einer Aktualisierung werden in der Oberfläche angezeigt.
+- Das Saisonfeld startet mit **2026**. Ranglisten und Einzelergebnisse werden anhand der gewählten Saison geladen; die Offline-Kopie ist nur für 2026 vorhanden.
+- Wenn eine Saisonquelle fehlt oder der Live-Abruf fehlschlägt, wird diese Saison als nicht verfügbar angezeigt. Es darf nicht stillschweigend auf 2026 zurückgegriffen werden.
 - Die Prüfung lädt HMM-Saison-Einsätze automatisch. Die Ziel-Liga-Auswahl enthält fünf HMM-Ligen und lässt Landesliga aus. Oberliga, Bundesliga und weitere höhere Wettbewerbe sind getrennt von der HMM; ihre Einsätze werden manuell eingegeben und nach §14 geprüft.
 - Ein angezeigtes Ergebnis ist eine Orientierung anhand des verzeichneten Ranglistenstands, keine verbindliche Entscheidung der Turnierleitung. In Zweifelsfällen gelten die offizielle Turnierordnung und die Auskunft des Hamburger Schachverbands.
 - Die Vereinsauswahl enthält alle 40 Vereine aus der Vereinsspezifikation. Dort steht „39“, die aufgeführte Tabelle enthält jedoch 40 Einträge.

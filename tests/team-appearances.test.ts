@@ -11,6 +11,10 @@ test('maps a roster team to the federation individual-results page', () => {
   assert.equal(result.classCode, 'ad');
   assert.match(result.url, /hmmeinzelspieler\.php\?/);
   assert.match(result.url, /m=FC\+St\.\+Pauli\+VI/);
+  assert.match(result.url, /j=2026/);
+  const priorSeasonResult = getTeamResultsUrl(team, 2025);
+  assert.ok(priorSeasonResult);
+  assert.match(priorSeasonResult.url, /j=2025/);
 });
 
 test('counts only populated round cells, not totals or rating columns', () => {

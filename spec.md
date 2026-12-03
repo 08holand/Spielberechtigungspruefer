@@ -13,20 +13,23 @@ Chess players in the Hamburger Schachverband need to know whether they are eligi
 #### Form Fields
 
 1. **Ranglistennummer** — numeric input. The player's position number on their club's ranking list (e.g. `3` for the 3rd player of a team).
-2. **Mannschaft** — dropdown of all 39 Hamburger Schachverband member clubs, default value: `FC St. Pauli von 1910 e.V., Schachabteilung`. Sorted alphabetically.
-3. **Liga** — dropdown of the target league the player wants to play in. Values (per §11):
+2. **Saison** — four-digit year input, default value `2026`. Ranking lists and appearance lookups use the selected season.
+3. **Mannschaft** — dropdown of all 39 Hamburger Schachverband member clubs, default value: `FC St. Pauli von 1910 e.V., Schachabteilung`. Sorted alphabetically.
+4. **Liga** — dropdown of the target league the player wants to play in. Values (per §11):
    - Stadtliga
    - Bezirksliga
    - Kreisliga
    - Kreisklasse
    - Basisklasse
-4. **Zielmannschaft** — required dropdown of teams in the selected target league; no “Keine bestimmte Mannschaft” choice.
+5. **Zielmannschaft** — required dropdown of teams in the selected target league; no “Keine bestimmte Mannschaft” choice.
 
 #### Data Source
 
-- Player ranking list data is scraped from the HMM 2026 ranking list page:  
-  `https://www.hamburger-schachverband.de/hmm2026/hmm2026_ranglisten.htm`
-- Scraped data is fetched at app startup (or on demand via a "Daten aktualisieren" button) and cached in memory.
+- Player ranking list data is scraped from the selected season's ranking page (`/hmm{year}/hmm{year}_ranglisten.htm`).
+- The bundled offline ranking copy is for 2026. Other seasons are fetched from their season-specific source and cached separately in memory.
+- If the selected season's source is unavailable, the app must show that season as unavailable and must not silently use 2026 data.
+- Team appearances use the selected season in the HMM results lookup.
+- Data is fetched at app startup or on demand via a "Daten aktualisieren" button.
 - The scraper runs server-side (Next.js API route or similar) to avoid CORS issues.
 
 #### Eligibility Rules (§13–§16)
@@ -76,13 +79,13 @@ The explanation is shown in German.
 
 ## Acceptance Criteria
 
-1. The form renders with all required fields; Mannschaft defaults to `FC St. Pauli von 1910 e.V., Schachabteilung`.
+1. The form renders with all required fields; Saison defaults to `2026` and Mannschaft defaults to `FC St. Pauli von 1910 e.V., Schachabteilung`.
 2. The Mannschaft dropdown lists all 39 Hamburger Schachverband member clubs, sorted alphabetically.
 3. The target-Liga dropdown lists the 5 supported HMM league levels and omits Landesliga.
 4. A specific Zielmannschaft is required; submitting with a valid ranking number, club, target league, and team returns a verdict within 3 seconds.
 5. The verdict applies §§13–§16; §14 uses the manually entered external-league count and same-round confirmation.
 6. If the player's Ranglistennummer is not found in the selected club's ranking list, the app shows an appropriate error message.
-7. The scraper successfully parses the HMM 2026 ranking list page and extracts player positions, team assignments, and substitute usage counts.
+7. The scraper parses the selected season's ranking list page and extracts player positions and team assignments; unavailable seasons never fall back to another season's data.
 8. A "Daten aktualisieren" button allows the user to re-fetch the latest ranking list data.
 9. The app is in German (labels, verdicts, error messages).
 10. The app is responsive and usable on mobile.
@@ -92,11 +95,11 @@ The explanation is shown in German.
 ## Implementation Approach
 
 1. **Project setup** — Initialize a React + TypeScript app (Vite or Next.js). If Next.js: use API routes for the scraper to avoid CORS.
-2. **HMM scraper** — Write a server-side scraper that fetches and parses `hmm2026_ranglisten.htm`. Extract per-club ranking lists: player name, Ranglistennummer, team number, league, substitute usage count. Cache result in memory with a timestamp.
+2. **HMM scraper** — Write a server-side scraper that fetches and parses the selected season's ranking page. Extract per-club ranking lists: player name, Ranglistennummer, team number, and league. Cache each season independently with a timestamp.
 3. **Data model** — Define TypeScript types: `Club`, `Player`, `RankingEntry`, `EligibilityResult`.
 4. **Club list** — Hard-code the 39 Hamburger Schachverband clubs (from `vereine.htm`) as a static array for the dropdown.
 5. **Eligibility engine** — Implement a pure function `checkEligibility(player, targetLeague, allData): EligibilityResult` that applies §13–§16 rules in sequence.
-6. **Form component** — Build the form with the three fields (Ranglistennummer, Mannschaft, Liga), validation, and submit handler.
+6. **Form component** — Build the form with season, Ranglistennummer, Mannschaft, Liga, and Zielmannschaft fields, validation, and submit handler.
 7. **Result component** — Display the verdict (✅/❌/⚠️) with the German explanation text.
 8. **Styling** — Clean, minimal UI. Use Hamburger Schachverband colors (green/white) as accent.
 9. **Testing** — Unit tests for the eligibility engine covering key rule scenarios from each paragraph.

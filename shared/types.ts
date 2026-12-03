@@ -24,6 +24,7 @@ export interface RankingData {
   sourceClubCount: number;
 }
 export interface DataStatus {
+  season: number;
   available: boolean;
   sourceMode: 'live' | 'bundled';
   fetchedAt: string | null;
@@ -43,6 +44,7 @@ export interface AppearanceContext {
   latePermitConfirmed: boolean;
 }
 export interface CheckInput {
+  season?: number;
   clubCode: string;
   ranking: string;
   targetLeague: TargetLeague;

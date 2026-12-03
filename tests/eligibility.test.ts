@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateEligibility } from '../server/eligibility';
-import { parseRankingPage } from '../server/scraper';
+import { getRankingSourceUrl, parseRankingPage } from '../server/scraper';
 import { TARGET_LEAGUES, type RankingData, type TeamAppearanceHistory } from '../shared/types';
 
 const fixture: RankingData = {
@@ -117,4 +117,15 @@ STP 2 Kreisliga BDi
   assert.equal(parsed.players.find((player) => player.ranking === '12a')?.lateRegistration, true);
   assert.equal(parsed.players.find((player) => player.ranking === '31')?.reserve, true);
   assert.equal(parsed.players[0].name, 'Müller, Anna');
+});
+
+test('builds season-specific ranking URLs and records the selected season source', () => {
+  assert.equal(getRankingSourceUrl(2026), 'https://www.hamburger-schachverband.de/hmm2026/hmm2026_ranglisten.htm');
+  assert.equal(getRankingSourceUrl(2025), 'https://www.hamburger-schachverband.de/hmm2025/hmm2025_ranglisten.htm');
+  const html = `<html><body><small>Stand: 2025</small><div><a id="STP"></a><pre>
+STP 2 Kreisliga ADi
+  11Test, Player
+</pre></div></body></html>`;
+  const parsed = parseRankingPage(html, undefined, 2025);
+  assert.equal(parsed.sourceUrl, getRankingSourceUrl(2025));
 });

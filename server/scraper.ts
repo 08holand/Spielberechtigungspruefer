@@ -2,11 +2,18 @@ import * as cheerio from 'cheerio';
 import { CLUBS } from '../shared/clubs';
 import { LEAGUES, type League, type Player, type RankingData, type Team } from '../shared/types';
 
-export const SOURCE_URL = 'https://www.hamburger-schachverband.de/hmm2026/hmm2026_ranglisten.htm';
+export const DEFAULT_SEASON = 2026;
+const SOURCE_ROOT = 'https://www.hamburger-schachverband.de';
+
+export function getRankingSourceUrl(season = DEFAULT_SEASON): string {
+  return `${SOURCE_ROOT}/hmm${season}/hmm${season}_ranglisten.htm`;
+}
+
+export const SOURCE_URL = getRankingSourceUrl();
 
 const leaguePattern = new RegExp(`(${LEAGUES.join('|')})`, 'i');
 
-export function parseRankingPage(html: string, fetchedAt = new Date().toISOString()): RankingData {
+export function parseRankingPage(html: string, fetchedAt = new Date().toISOString(), season = DEFAULT_SEASON): RankingData {
   const $ = cheerio.load(html);
   const players: Player[] = [];
   const teams: Team[] = [];
@@ -85,16 +92,18 @@ export function parseRankingPage(html: string, fetchedAt = new Date().toISOStrin
     teams: teams.sort((a, b) => a.clubCode.localeCompare(b.clubCode) || a.number - b.number),
     fetchedAt,
     sourceDate,
-    sourceUrl: SOURCE_URL,
+    sourceUrl: getRankingSourceUrl(season),
     sourceClubCount: new Set(teams.map(({ clubCode }) => clubCode)).size,
   };
 }
 
-export async function fetchRankingData(): Promise<RankingData> {
-  const response = await fetch(SOURCE_URL, { signal: AbortSignal.timeout(12_000) });
-  if (!response.ok) throw new Error(`Der HMM-Server antwortet mit HTTP ${response.status}.`);
+export async function fetchRankingData(season = DEFAULT_SEASON): Promise<RankingData> {
+  const sourceUrl = getRankingSourceUrl(season);
+  const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(12_000) });
+  if (response.status === 404) throw new Error(`Für die HMM-Saison ${season} wurde keine Ranglistenseite gefunden.`);
+  if (!response.ok) throw new Error(`Der HMM-Server antwortet für Saison ${season} mit HTTP ${response.status}.`);
   const bytes = await response.arrayBuffer();
   // The federation page is served in the legacy Windows-1252 encoding.
   const html = new TextDecoder('windows-1252').decode(bytes);
-  return parseRankingPage(html);
+  return parseRankingPage(html, new Date().toISOString(), season);
 }

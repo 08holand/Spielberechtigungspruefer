@@ -10,6 +10,7 @@ import {
   CircleHelp,
   CircleX,
   Clock3,
+  CalendarDays,
   Database,
   ExternalLink,
   FileCheck2,
@@ -162,6 +163,7 @@ function App() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [dataStatus, setDataStatus] = useState<DataStatus | null>(null);
   const [selectedClub, setSelectedClub] = useState(DEFAULT_CLUB);
+  const [season, setSeason] = useState('2026');
   const [targetLeague, setTargetLeague] = useState<TargetLeague>('Stadtliga');
   const [targetTeam, setTargetTeam] = useState('');
   const [ranking, setRanking] = useState('');
@@ -180,20 +182,17 @@ function App() {
   const [parallelTeamUsed, setParallelTeamUsed] = useState(false);
   const [latePermitConfirmed, setLatePermitConfirmed] = useState(false);
 
+  const seasonNumber = Number(season);
+  const validSeason = /^\d{4}$/.test(season) && seasonNumber >= 2000 && seasonNumber <= 2100;
+
   useEffect(() => {
     let active = true;
     setIsLoading(true);
-    Promise.allSettled([
-      apiRequest<Club[]>('/api/clubs'),
-      apiRequest<DataStatus>('/api/data/status'),
-    ]).then(([clubResponse, statusResponse]) => {
+    apiRequest<Club[]>('/api/clubs').then((clubResponse) => {
       if (!active) return;
-      const errors: string[] = [];
-      if (clubResponse.status === 'fulfilled') setClubs(clubResponse.value);
-      else errors.push(clubResponse.reason instanceof Error ? clubResponse.reason.message : 'Vereinsliste nicht verfügbar.');
-      if (statusResponse.status === 'fulfilled') setDataStatus(statusResponse.value);
-      else errors.push(statusResponse.reason instanceof Error ? statusResponse.reason.message : 'Datenstatus nicht verfügbar.');
-      setLoadError(errors.join(' '));
+      setClubs(clubResponse);
+    }).catch((error: unknown) => {
+      if (active) setLoadError(error instanceof Error ? error.message : 'Vereinsliste nicht verfügbar.');
     }).finally(() => {
       if (active) setIsLoading(false);
     });
@@ -202,12 +201,31 @@ function App() {
 
   useEffect(() => {
     let active = true;
+    setDataStatus(null);
+    setLoadError('');
+    if (!validSeason) {
+      setTeams([]);
+      setTargetTeam('');
+      setTeamsError('');
+      setIsLoadingTeams(false);
+      return () => { active = false; };
+    }
+    apiRequest<DataStatus>(`/api/data/status?season=${seasonNumber}`).then((status) => {
+      if (active) setDataStatus(status);
+    }).catch((error: unknown) => {
+      if (active) setLoadError(error instanceof Error ? error.message : 'Datenstatus nicht verfügbar.');
+    });
+    return () => { active = false; };
+  }, [season, seasonNumber, validSeason]);
+
+  useEffect(() => {
+    let active = true;
     setTeams([]);
     setTargetTeam('');
     setTeamsError('');
-    if (!selectedClub) return () => { active = false; };
+    if (!selectedClub || !validSeason) return () => { active = false; };
     setIsLoadingTeams(true);
-    apiRequest<Team[]>(`/api/data/teams?clubCode=${encodeURIComponent(selectedClub)}`).then((teamData) => {
+    apiRequest<Team[]>(`/api/data/teams?clubCode=${encodeURIComponent(selectedClub)}&season=${seasonNumber}`).then((teamData) => {
       if (!active) return;
       setTeams(teamData);
     }).catch((error: unknown) => {
@@ -217,7 +235,7 @@ function App() {
       if (active) setIsLoadingTeams(false);
     });
     return () => { active = false; };
-  }, [selectedClub]);
+  }, [selectedClub, season, seasonNumber, validSeason]);
 
   const matchingTeams = useMemo(
     () => teams.filter((team) => team.league === targetLeague).sort((a, b) => a.number - b.number),
@@ -229,7 +247,7 @@ function App() {
     setIsRefreshing(true);
     setLoadError('');
     try {
-      const status = await apiRequest<DataStatus>('/api/data/refresh', { method: 'POST' });
+      const status = await apiRequest<DataStatus>(`/api/data/refresh?season=${seasonNumber}`, { method: 'POST' });
       setDataStatus(status);
       setResult(null);
     } catch (error) {
@@ -246,6 +264,10 @@ function App() {
     const normalizedRanking = ranking.trim();
     if (!selectedClub) {
       setFormError('Bitte wählen Sie einen Verein aus.');
+      return;
+    }
+    if (!validSeason) {
+      setFormError('Bitte geben Sie ein gültiges Saisonjahr zwischen 2000 und 2100 ein.');
       return;
     }
     if (!RANK_PATTERN.test(normalizedRanking)) {
@@ -274,6 +296,7 @@ function App() {
       const checked = await apiRequest<EligibilityResult>('/api/check', {
         method: 'POST',
         body: JSON.stringify({
+          season: seasonNumber,
           clubCode: selectedClub,
           ranking: normalizedRanking,
           targetLeague,
@@ -299,7 +322,7 @@ function App() {
           <div className="brand-mark"><Layers3 size={18} strokeWidth={1.7} aria-hidden="true" /></div>
           <span>Hamburger Schachverband</span>
         </div>
-        <div className="topbar-meta"><span className="meta-dot" /> <span>HMM 2026</span><span>· Spielberechtigung</span></div>
+        <div className="topbar-meta"><span className="meta-dot" /> <span>HMM {seasonNumber}</span><span>· Spielberechtigung</span></div>
       </header>
 
       <main className="page-wrap">
@@ -307,12 +330,12 @@ function App() {
           <div>
             <p className="eyebrow">Mannschaftsmeisterschaft · Spielbetrieb</p>
             <h1>Wer darf<br />ans Brett?</h1>
-            <p className="intro-copy">Prüfen Sie die Spielberechtigung eines Spielers für die HMM 2026. Wir zeigen, was die Rangliste belegt — und was noch bestätigt werden muss.</p>
+            <p className="intro-copy">Prüfen Sie die Spielberechtigung eines Spielers für die HMM {seasonNumber}. Wir zeigen, was die Rangliste belegt — und was noch bestätigt werden muss.</p>
           </div>
-          <div className="season-stamp" aria-label="Saison HMM 2026">
+          <div className="season-stamp" aria-label={`Saison HMM ${seasonNumber}`}>
             <span className="stamp-small">Hamburger</span>
             <span className="stamp-year">HMM</span>
-            <span className="stamp-lower">SAISON · 2026</span>
+            <span className="stamp-lower">SAISON · {seasonNumber}</span>
           </div>
         </section>
 
@@ -323,7 +346,7 @@ function App() {
                 <h2 id="checker-title">Spieler prüfen</h2>
                 <p>Verein, Ranglistenplatz und Einsatzliga eingeben.</p>
               </div>
-              <span className="step-mark"><ShieldCheck size={13} aria-hidden="true" /> §13 · §15 · §16</span>
+              <span className="step-mark"><ShieldCheck size={13} aria-hidden="true" /> §13 · §14 · §15 · §16</span>
             </div>
 
             {isLoading ? (
@@ -352,11 +375,19 @@ function App() {
                   </div>
 
                   <div className="field">
+                    <label className="field-label" htmlFor="season"><CalendarDays size={14} aria-hidden="true" /> Saison <span className="required">Pflichtfeld</span></label>
+                    <div className="input-wrap">
+                      <input id="season" className="control" type="number" min="2000" max="2100" step="1" value={season} onChange={(event) => { setSeason(event.target.value); setResult(null); }} required aria-describedby="season-hint" />
+                    </div>
+                    <span className="field-hint" id="season-hint">Jahr der HMM; Daten werden für diese Saison geladen.</span>
+                  </div>
+
+                  <div className="field">
                     <label className="field-label" htmlFor="ranking"><Hash size={14} aria-hidden="true" /> Ranglistennummer <span className="required">Pflichtfeld</span></label>
                     <div className="input-wrap">
                       <input id="ranking" className="control rank-input" value={ranking} onChange={(event) => { setRanking(event.target.value); setResult(null); setLatePermitConfirmed(false); }} placeholder="z. B. 8 oder 2a" autoComplete="off" inputMode="text" aria-describedby="rank-hint" maxLength={8} />
                     </div>
-                    <span className="field-hint" id="rank-hint">Nummer laut aktueller Vereinsrangliste.</span>
+                    <span className="field-hint" id="rank-hint">Nummer laut Vereinsrangliste der gewählten Saison.</span>
                     {ranking.toLowerCase().endsWith('a') && <span className="rank-note"><Info size={12} aria-hidden="true" /> Nachmeldung — Sonderregel §16</span>}
                     {ranking.toLowerCase().endsWith('a') && (
                       <label className="check-option rank-permit">
@@ -427,7 +458,7 @@ function App() {
 
                 <div className="submit-row">
                   <span className="submit-hint"><ShieldCheck size={14} aria-hidden="true" /> Keine Entscheidung ohne Ranglistendaten.</span>
-                  <button className="primary-button" type="submit" disabled={isChecking || clubs.length === 0}>
+                  <button className="primary-button" type="submit" disabled={isChecking || clubs.length === 0 || !available || !validSeason}>
                     {isChecking ? <><LoaderCircle size={16} className="spin" aria-hidden="true" /> Prüfung läuft</> : <>Spielberechtigung prüfen <ArrowRight size={15} aria-hidden="true" /></>}
                   </button>
                 </div>
@@ -443,12 +474,12 @@ function App() {
               </div>
               <div className={`data-status ${available ? '' : 'offline'}`}>
                 <span className="status-led" />
-                {dataStatus ? available ? dataStatus.sourceMode === 'bundled' ? 'Lokale Ranglisten-Kopie' : 'Live-Ranglistendaten' : 'Daten derzeit nicht verfügbar' : loadError ? 'Verbindung nicht möglich' : 'Datenstatus wird geladen'}
+                {dataStatus ? available ? dataStatus.sourceMode === 'bundled' ? 'Lokale Ranglisten-Kopie' : 'Live-Ranglistendaten' : 'Daten derzeit nicht verfügbar' : !validSeason ? 'Saisonjahr ungültig' : loadError ? 'Verbindung nicht möglich' : 'Datenstatus wird geladen'}
               </div>
               <p className="data-description">
                 {dataStatus?.error || (available
-                  ? 'Die Prüfung stützt sich auf den abgerufenen Ranglistenstand. Angaben zur Einsatzhistorie können zusätzliche Bestätigung erfordern.'
-                  : 'Ohne verfügbare Ranglistendaten kann keine verlässliche Spielberechtigung ermittelt werden.')}
+                  ? `Die Prüfung stützt sich auf den Ranglistenstand der HMM ${seasonNumber}. Angaben zur Einsatzhistorie können zusätzliche Bestätigung erfordern.`
+                  : `Für HMM ${seasonNumber} sind derzeit keine Ranglistendaten verfügbar. Eine Prüfung ist erst möglich, wenn die Saisonquelle verfügbar ist.`)}
               </p>
               <p className="scope-note"><strong>Geltungsbereich:</strong> HMM-Ergebnisse werden automatisch geladen. Einsätze aus Oberliga, Bundesliga und weiteren höheren Ligen müssen manuell für §14 ergänzt werden.</p>
               <div className="data-stats">
@@ -459,7 +490,7 @@ function App() {
               <div className="data-metadata">
                 <div className="metadata-row"><span>Letzter Abruf</span><strong>{formatDate(dataStatus?.fetchedAt)}</strong></div>
                 <div className="metadata-row"><span>Stand der Quelle</span><strong>{dataStatus?.sourceDate ?? 'Nicht angegeben'}</strong></div>
-                <div className="metadata-row"><span>Datensatz</span><strong>HMM 2026 Ranglisten</strong></div>
+                 <div className="metadata-row"><span>Datensatz</span><strong>HMM {dataStatus?.season ?? seasonNumber} Ranglisten</strong></div>
                 {dataStatus?.sourceUrl && (
                   <div className="metadata-row"><span>Quelle</span><a href={dataStatus.sourceUrl} target="_blank" rel="noreferrer">HSchV öffnen <ExternalLink size={10} aria-hidden="true" /></a></div>
                 )}
@@ -480,7 +511,7 @@ function App() {
               <p>Die Prüfung ordnet Daten und Regeln ein. Sie macht sichtbar, wo eine Entscheidung belastbar ist und wo es noch Rückfragen braucht.</p>
               <div className="guide-steps">
                 <div className="guide-step"><span className="guide-step-num">01</span><div><strong>Rangliste</strong><span>Verein und Nummer müssen zum HMM-Datensatz passen.</span></div></div>
-                <div className="guide-step"><span className="guide-step-num">02</span><div><strong>Einsatzregeln</strong><span>§13, §15 und §16 werden geprüft; höhere Wettbewerbe außerhalb der HMM bleiben außen vor.</span></div></div>
+                 <div className="guide-step"><span className="guide-step-num">02</span><div><strong>Einsatzregeln</strong><span>§13 bis §16 werden geprüft; externe Einsätze werden nach §14 manuell berücksichtigt.</span></div></div>
                 <div className="guide-step"><span className="guide-step-num">03</span><div><strong>Offene Punkte</strong><span>Unbekanntes bleibt als offen markiert — nicht als Freigabe.</span></div></div>
               </div>
             </section>
@@ -490,7 +521,7 @@ function App() {
         {result && <ResultCard result={result} />}
 
         <footer className="page-footer">
-          <div className="footer-source"><ShieldCheck size={14} aria-hidden="true" /><span>Orientierung für Mannschaftsführer · Hamburger Mannschaftsmeisterschaft 2026</span></div>
+          <div className="footer-source"><ShieldCheck size={14} aria-hidden="true" /><span>Orientierung für Mannschaftsführer · Hamburger Mannschaftsmeisterschaft {seasonNumber}</span></div>
           <div className="footer-note">Bei ungeklärten Fällen bitte die Turnierleitung kontaktieren.</div>
         </footer>
       </main>
