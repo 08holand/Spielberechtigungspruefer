@@ -25,7 +25,7 @@ Chess players in the Hamburger Schachverband need to know whether they are eligi
 
 #### Data Source
 
-- Player ranking list data is scraped from the selected season's ranking page (`/hmm{year}/hmm{year}_ranglisten.htm`).
+- Player ranking list data is scraped from the selected season's ranking page. Seasons through 2025 use `/Archiv/hmm/hmm{year}/hmm{year}_ranglisten.htm`; seasons from 2026 onward use `/hmm{year}/hmm{year}_ranglisten.htm`.
 - The bundled offline ranking copy is for 2026. Other seasons are fetched from their season-specific source and cached separately in memory.
 - If the selected season's source is unavailable, the app must show that season as unavailable and must not silently use 2026 data.
 - Team appearances use the selected season in the HMM results lookup.

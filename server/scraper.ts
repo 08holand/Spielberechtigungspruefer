@@ -4,8 +4,12 @@ import { LEAGUES, type League, type Player, type RankingData, type Team } from '
 
 export const DEFAULT_SEASON = 2026;
 const SOURCE_ROOT = 'https://www.hamburger-schachverband.de';
+const ARCHIVE_SEASON_THRESHOLD = 2025;
 
 export function getRankingSourceUrl(season = DEFAULT_SEASON): string {
+  if (season <= ARCHIVE_SEASON_THRESHOLD) {
+    return `${SOURCE_ROOT}/Archiv/hmm/hmm${season}/hmm${season}_ranglisten.htm`;
+  }
   return `${SOURCE_ROOT}/hmm${season}/hmm${season}_ranglisten.htm`;
 }
 

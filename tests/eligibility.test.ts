@@ -121,7 +121,8 @@ STP 2 Kreisliga BDi
 
 test('builds season-specific ranking URLs and records the selected season source', () => {
   assert.equal(getRankingSourceUrl(2026), 'https://www.hamburger-schachverband.de/hmm2026/hmm2026_ranglisten.htm');
-  assert.equal(getRankingSourceUrl(2025), 'https://www.hamburger-schachverband.de/hmm2025/hmm2025_ranglisten.htm');
+  assert.equal(getRankingSourceUrl(2025), 'https://www.hamburger-schachverband.de/Archiv/hmm/hmm2025/hmm2025_ranglisten.htm');
+  assert.equal(getRankingSourceUrl(2024), 'https://www.hamburger-schachverband.de/Archiv/hmm/hmm2024/hmm2024_ranglisten.htm');
   const html = `<html><body><small>Stand: 2025</small><div><a id="STP"></a><pre>
 STP 2 Kreisliga ADi
   11Test, Player
