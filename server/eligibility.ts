@@ -14,7 +14,6 @@ function check(paragraph: string, title: string, detail: string, status: RuleChe
 }
 
 const unknownContext: AppearanceContext = {
-  confirmed: false,
   externalLeagueAppearances: 0,
   sameRoundHigher: false,
   parallelTeamUsed: false,
@@ -49,7 +48,7 @@ export function evaluateEligibility(
   ));
   const substituteAppearances = recordedSubstituteAppearances;
   const hasSubstituteLimitReached = recordedSubstituteAppearances >= 3;
-  const parallelTeamUsed = recordedParallelTeamUse || (context.confirmed && context.parallelTeamUsed);
+  const parallelTeamUsed = recordedParallelTeamUse || context.parallelTeamUsed;
   const rules: RuleCheck[] = [];
   const warnings: string[] = appearanceHistory
     ? [
@@ -62,7 +61,7 @@ export function evaluateEligibility(
       'Höhere Wettbewerbe wie Oberliga und Bundesliga sind nicht in den HMM-Ergebnissen enthalten und müssen für §14 manuell angegeben werden.',
     ]
     : [
-      'Die Rangliste enthält keine vereinsweite Einsatzhistorie. Bisherige Einsätze müssen bestätigt werden.',
+      'Die Rangliste enthält keine vereinsweite Einsatzhistorie. Ohne HMM-Ergebnisdaten bleibt die Einsatzprüfung offen.',
       'Höhere Wettbewerbe wie Oberliga und Bundesliga sind nicht in den HMM-Ergebnissen enthalten und müssen für §14 manuell angegeben werden.',
     ];
 
@@ -78,10 +77,8 @@ export function evaluateEligibility(
     rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Mindestens drei Einsätze in höheren, nicht zur HMM gehörenden Ligen angegeben; ein Einsatz in einer niedrigeren HMM-Liga ist nicht zulässig.', 'fail'));
   } else if (context.sameRoundHigher) {
     rules.push(check('§14', 'Einsatz in derselben Runde', 'Ein Einsatz in einer höheren Spielklasse in derselben Runde schließt die Aufstellung in einer HMM-Liga aus.', 'fail'));
-  } else if (context.confirmed) {
-    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Die bestätigten Angaben zu höheren Spielklassen begründen keine Sperre nach §14.', 'pass'));
   } else {
-    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Höhere Ligen sind nicht in den HMM-Ergebnissen enthalten. Anzahl und Rundeneinsatz müssen bestätigt werden.', 'unknown'));
+    rules.push(check('§14', 'Einsätze in höheren Spielklassen', `Die angegebenen ${context.externalLeagueAppearances} Einsätze und der Rundeneinsatz begründen keine Sperre nach §14.`, 'pass'));
   }
 
   if (!targetTeam) {
@@ -106,7 +103,7 @@ export function evaluateEligibility(
     const parallelClass = targetTeam.league === player.league;
     if (parallelClass && parallelTeamUsed) {
       rules.push(check('§15', 'Parallele Mannschaften', 'Es wurde angegeben, dass der Spieler bereits für eine andere Mannschaft derselben oder einer parallelen Klasse eingesetzt wurde.', 'fail'));
-    } else if (parallelClass && !historyComplete && !context.confirmed) {
+    } else if (parallelClass && !historyComplete) {
       rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie ist nicht vollständig genug, um parallele Mannschaftseinsätze auszuschließen.', 'unknown'));
     } else if (hasSubstituteLimitReached) {
       rules.push(check('§15', 'Ersatzeinsätze', `Bereits ${recordedSubstituteAppearances} Ersatzeinsätze aus einer niedrigeren Mannschaft erfasst.`, 'fail'));
@@ -119,7 +116,7 @@ export function evaluateEligibility(
 
   if (parallelTeamUsed && !rules.some((rule) => rule.paragraph === '§15' && rule.status === 'fail')) {
     rules.push(check('§15', 'Mehrfachaufstellung', 'Eine Aufstellung für dieselbe oder eine parallele Klasse wurde angegeben.', 'fail'));
-  } else if ((historyComplete || context.confirmed) && targetTeam && !parallelTeamUsed) {
+  } else if (historyComplete && targetTeam && !parallelTeamUsed) {
     rules.push(check('§15', 'Mehrfachaufstellung', 'Kein Einsatz für eine weitere Mannschaft derselben oder parallelen Klasse angegeben.', 'pass'));
   }
 

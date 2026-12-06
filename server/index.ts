@@ -166,7 +166,6 @@ const requestSchema = z.object({
   targetLeague: leagueSchema,
   targetTeam: z.number().int().positive(),
   context: z.object({
-    confirmed: z.boolean(),
     externalLeagueAppearances: z.number().int().min(0).max(20),
     sameRoundHigher: z.boolean(),
     parallelTeamUsed: z.boolean(),

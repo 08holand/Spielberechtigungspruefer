@@ -21,11 +21,10 @@ const fixture: RankingData = {
   ],
 };
 
-test('keeps §14 unknown until external-league history is confirmed', () => {
+test('does not require confirmation for the default zero external appearances', () => {
   const result = evaluateEligibility(fixture, { clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2 });
-  assert.equal(result?.verdict, 'conditional');
+  assert.ok(result?.checks.some((item) => item.paragraph === '§14' && item.status === 'pass'));
   assert.ok(result?.checks.some((item) => item.paragraph === '§13' && item.status === 'pass'));
-  assert.ok(result?.checks.some((item) => item.paragraph === '§14' && item.status === 'unknown'));
 });
 
 test('keeps substitute eligibility unknown when HMM appearance history is missing', () => {
@@ -58,7 +57,7 @@ test('omits Landesliga from target options but keeps it in HMM roster parsing', 
 test('blocks three reported external-league appearances under §14', () => {
   const result = evaluateEligibility(fixture, {
     clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2,
-    context: { confirmed: false, externalLeagueAppearances: 3, sameRoundHigher: false, parallelTeamUsed: false, latePermitConfirmed: false },
+    context: { externalLeagueAppearances: 3, sameRoundHigher: false, parallelTeamUsed: false, latePermitConfirmed: false },
   }, appearanceHistory([]));
   assert.ok(result?.checks.some((item) => item.paragraph === '§14' && item.status === 'fail'));
 });
@@ -66,15 +65,15 @@ test('blocks three reported external-league appearances under §14', () => {
 test('blocks a reported appearance in a higher league during the same round', () => {
   const result = evaluateEligibility(fixture, {
     clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2,
-    context: { confirmed: false, externalLeagueAppearances: 1, sameRoundHigher: true, parallelTeamUsed: false, latePermitConfirmed: false },
+    context: { externalLeagueAppearances: 1, sameRoundHigher: true, parallelTeamUsed: false, latePermitConfirmed: false },
   }, appearanceHistory([]));
   assert.ok(result?.checks.some((item) => item.paragraph === '§14' && item.status === 'fail'));
 });
 
-test('passes §14 when confirmed external appearances stay below the limit', () => {
+test('passes §14 for fewer than three reported external appearances without confirmation', () => {
   const result = evaluateEligibility(fixture, {
     clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2,
-    context: { confirmed: true, externalLeagueAppearances: 2, sameRoundHigher: false, parallelTeamUsed: false, latePermitConfirmed: false },
+    context: { externalLeagueAppearances: 2, sameRoundHigher: false, parallelTeamUsed: false, latePermitConfirmed: false },
   }, appearanceHistory([]));
   assert.ok(result?.checks.some((item) => item.paragraph === '§14' && item.status === 'pass'));
 });

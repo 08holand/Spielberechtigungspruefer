@@ -7,6 +7,12 @@ The HMM player-specific `hmmkarteikarte.php` link can return HTTP 200 with only 
 
 Season selection must route both ranking lists and appearance lookups to the selected year. The bundled ranking snapshot is only for 2026. Ranking lists through 2025 live under `/Archiv/hmm/hmm{year}/`; 2026 and newer seasons use `/hmm{year}/`. Team appearance results use the year query parameter and can still be served by the results endpoint for archived seasons.
 
+Manual higher-league appearance inputs are evaluated as entered; do not require a blanket completeness-confirmation checkbox. Keep the separate §16 permit confirmation for late registrations.
+
+**Why:** The user explicitly said these data do not need to be confirmed.
+
+**How to apply:** Evaluate the §14 values without a global confirmation flag; retain explicit confirmation only for requirements such as the §16 late-registration permit.
+
 **Why:** The direct card endpoint was blank for the supplied STP 6 example, while the official FC St. Pauli VI individual-results page showed six rounds for ranking 51. The previous 2025 ranking path guess was wrong; the federation's archive copy was confirmed under `/Archiv/hmm/hmm2025/`. The user requested season switching, Landesliga omitted as a target, and higher external appearances entered manually for §14.
 
 **How to apply:** Keep the HMM roster league type separate from target options. Resolve rankings to the archive path for seasons through 2025 and the current season path from 2026 onward. Resolve each team to its HMM results page for the selected season, parse the player row, and keep unavailable distinct from zero. If a season's source is missing, report it unavailable rather than borrowing another year's data. Do not fetch external competitions; use the user-entered count and same-round confirmation for §14.

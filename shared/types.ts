@@ -37,7 +37,6 @@ export interface DataStatus {
   error: string | null;
 }
 export interface AppearanceContext {
-  confirmed: boolean;
   externalLeagueAppearances: number;
   sameRoundHigher: boolean;
   parallelTeamUsed: boolean;

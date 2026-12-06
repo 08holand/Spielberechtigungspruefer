@@ -176,7 +176,6 @@ function App() {
   const [formError, setFormError] = useState('');
   const [result, setResult] = useState<EligibilityResult | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyConfirmed, setHistoryConfirmed] = useState(false);
   const [externalLeagueAppearances, setExternalLeagueAppearances] = useState(0);
   const [sameRoundHigher, setSameRoundHigher] = useState(false);
   const [parallelTeamUsed, setParallelTeamUsed] = useState(false);
@@ -283,14 +282,12 @@ function App() {
       setFormError('Bitte wählen Sie eine Zielmannschaft aus.');
       return;
     }
-    const hasHistoryData = historyConfirmed || externalLeagueAppearances > 0 || sameRoundHigher || parallelTeamUsed || latePermitConfirmed;
-    const context: AppearanceContext | undefined = hasHistoryData ? {
-      confirmed: historyConfirmed,
+    const context: AppearanceContext = {
       externalLeagueAppearances,
       sameRoundHigher,
       parallelTeamUsed,
       latePermitConfirmed,
-    } : undefined;
+    };
     setIsChecking(true);
     try {
       const checked = await apiRequest<EligibilityResult>('/api/check', {
@@ -301,7 +298,7 @@ function App() {
           ranking: normalizedRanking,
           targetLeague,
           targetTeam: selectedNumber,
-          ...(context ? { context } : {}),
+          context,
         }),
       });
       setResult(checked);
@@ -330,7 +327,7 @@ function App() {
           <div>
             <p className="eyebrow">Mannschaftsmeisterschaft · Spielbetrieb</p>
             <h1>Wer darf<br />ans Brett?</h1>
-            <p className="intro-copy">Prüfen Sie die Spielberechtigung eines Spielers für die HMM {seasonNumber}. Wir zeigen, was die Rangliste belegt — und was noch bestätigt werden muss.</p>
+            <p className="intro-copy">Prüfen Sie die Spielberechtigung eines Spielers für die HMM {seasonNumber}. Wir zeigen, was Rangliste und Einsatzhistorie belegen — und wo Angaben fehlen.</p>
           </div>
           <div className="season-stamp" aria-label={`Saison HMM ${seasonNumber}`}>
             <span className="stamp-small">Hamburger</span>
@@ -432,19 +429,15 @@ function App() {
                   {historyOpen && (
                     <div className="history-fields">
                       <p className="history-intro"><Info size={14} aria-hidden="true" /> Die HMM-Einsätze werden automatisch geladen. Einsätze in Oberliga, Bundesliga und weiteren höheren Ligen fehlen dort und müssen für §14 hier ergänzt werden.</p>
-                      <label className="confirm-row">
-                        <input type="checkbox" checked={historyConfirmed} onChange={(event) => setHistoryConfirmed(event.target.checked)} />
-                        <span className="confirm-copy"><strong>Meine Angaben sind vollständig und bestätigt</strong><span>Ohne Bestätigung behandelt die Prüfung diese Angaben als unsicher.</span></span>
-                      </label>
                       <div className="history-grid">
                         <div className="history-number">
                           <label htmlFor="external-league-appearances">Einsätze aus Ligen außerhalb der HMM</label>
-                          <input id="external-league-appearances" className="small-number" type="number" min="0" max="20" value={externalLeagueAppearances} onChange={(event) => { setExternalLeagueAppearances(Math.max(0, Number(event.target.value))); setHistoryConfirmed(false); }} />
+                          <input id="external-league-appearances" className="small-number" type="number" min="0" max="20" value={externalLeagueAppearances} onChange={(event) => setExternalLeagueAppearances(Math.max(0, Number(event.target.value)))} />
                           <span className="field-hint">§14: Ab drei Einsätzen ist eine weitere Aufstellung in einer niedrigeren HMM-Liga nicht zulässig.</span>
                         </div>
                       </div>
                       <div className="history-checks">
-                        <label className="check-option"><input type="checkbox" checked={sameRoundHigher} onChange={(event) => { setSameRoundHigher(event.target.checked); setHistoryConfirmed(false); }} /> In derselben Runde bereits in einer höheren Liga eingesetzt (§14)</label>
+                        <label className="check-option"><input type="checkbox" checked={sameRoundHigher} onChange={(event) => setSameRoundHigher(event.target.checked)} /> In derselben Runde bereits in einer höheren Liga eingesetzt (§14)</label>
                         <label className="check-option"><input type="checkbox" checked={parallelTeamUsed} onChange={(event) => setParallelTeamUsed(event.target.checked)} /> Bereits für ein Team derselben oder parallelen Klasse eingesetzt</label>
                       </div>
                     </div>
@@ -478,7 +471,7 @@ function App() {
               </div>
               <p className="data-description">
                 {dataStatus?.error || (available
-                  ? `Die Prüfung stützt sich auf den Ranglistenstand der HMM ${seasonNumber}. Angaben zur Einsatzhistorie können zusätzliche Bestätigung erfordern.`
+                  ? `Die Prüfung stützt sich auf den Ranglistenstand der HMM ${seasonNumber}. Manuelle Angaben zu höheren Ligen werden direkt berücksichtigt.`
                   : `Für HMM ${seasonNumber} sind derzeit keine Ranglistendaten verfügbar. Eine Prüfung ist erst möglich, wenn die Saisonquelle verfügbar ist.`)}
               </p>
               <p className="scope-note"><strong>Geltungsbereich:</strong> HMM-Ergebnisse werden automatisch geladen. Einsätze aus Oberliga, Bundesliga und weiteren höheren Ligen müssen manuell für §14 ergänzt werden.</p>
