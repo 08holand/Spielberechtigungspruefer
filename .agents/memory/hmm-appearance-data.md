@@ -21,6 +21,12 @@ Manual higher-league appearance inputs are evaluated as entered; do not require 
 
 **How to apply:** Evaluate the §14 values without a global confirmation flag; retain explicit confirmation only for requirements such as the §16 late-registration permit.
 
+An appearance for a different team in the same league (including parallel groups) blocks another assignment in that league.
+
+**Why:** The user requires prior same- or parallel-league appearances to be included in eligibility checks.
+
+**How to apply:** Compare the selected target team with the player's full-season team assignments; a different team in the same league is a §15 failure.
+
 **Why:** The direct card endpoint was blank for the supplied STP 6 example, while the official FC St. Pauli VI individual-results page showed six rounds for ranking 51. The previous 2025 ranking path guess was wrong; the federation's archive copy was confirmed under `/Archiv/hmm/hmm2025/`. The user requested season switching, Landesliga omitted as a target, and higher external appearances entered manually for §14.
 
 **How to apply:** Keep the HMM roster league type separate from target options. Resolve rankings to the archive path for seasons through 2025 and the current season path from 2026 onward. Resolve each team to its HMM results page for the selected season, parse the player row, and keep unavailable distinct from zero. If a season's source is missing, report it unavailable rather than borrowing another year's data. Do not fetch external competitions; use the user-entered count and same-round confirmation for §14.

@@ -102,7 +102,7 @@ export function evaluateEligibility(
   } else {
     const parallelClass = targetTeam.league === player.league;
     if (parallelClass && parallelTeamUsed) {
-      rules.push(check('§15', 'Parallele Mannschaften', 'Es wurde angegeben, dass der Spieler bereits für eine andere Mannschaft derselben oder einer parallelen Klasse eingesetzt wurde.', 'fail'));
+      rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie weist bereits einen Einsatz in einer anderen Mannschaft derselben oder parallelen Klasse aus.', 'fail'));
     } else if (parallelClass && !historyComplete) {
       rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie ist nicht vollständig genug, um parallele Mannschaftseinsätze auszuschließen.', 'unknown'));
     } else if (hasSubstituteLimitReached) {
@@ -115,7 +115,7 @@ export function evaluateEligibility(
   }
 
   if (parallelTeamUsed && !rules.some((rule) => rule.paragraph === '§15' && rule.status === 'fail')) {
-    rules.push(check('§15', 'Mehrfachaufstellung', 'Eine Aufstellung für dieselbe oder eine parallele Klasse wurde angegeben.', 'fail'));
+    rules.push(check('§15', 'Mehrfachaufstellung', 'Ein Einsatz für eine andere Mannschaft derselben oder parallelen Klasse wurde festgestellt oder angegeben.', 'fail'));
   } else if (historyComplete && targetTeam && !parallelTeamUsed) {
     rules.push(check('§15', 'Mehrfachaufstellung', 'Kein Einsatz für eine weitere Mannschaft derselben oder parallelen Klasse angegeben.', 'pass'));
   }

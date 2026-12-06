@@ -50,6 +50,28 @@ test('marks one remaining substitute appearance as restricted', () => {
   assert.match(result?.explanation ?? '', /höchstens einmal/);
 });
 
+test('blocks a player who already appeared for a parallel team in the same league', () => {
+  const history = appearanceHistory([]);
+  history.assignments.push({
+    round: 1,
+    teamNumber: 4,
+    teamName: 'FC St. Pauli IV',
+    league: 'Kreisliga',
+  });
+  const data: RankingData = {
+    ...fixture,
+    teams: [...fixture.teams, { clubCode: 'STP', number: 4, league: 'Kreisliga', division: 'BDi' }],
+  };
+
+  const result = evaluateEligibility(data, {
+    clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2,
+  }, history);
+
+  assert.equal(result?.verdict, 'ineligible');
+  assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'));
+  assert.match(result?.checks.find((item) => item.paragraph === '§15' && item.status === 'fail')?.detail ?? '', /andere Mannschaft derselben oder parallelen Klasse/);
+});
+
 test('omits Landesliga from target options but keeps it in HMM roster parsing', () => {
   assert.deepEqual(TARGET_LEAGUES, ['Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse']);
 });
