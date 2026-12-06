@@ -7,6 +7,8 @@ The HMM player-specific `hmmkarteikarte.php` link can return HTTP 200 with only 
 
 Season selection must route both ranking lists and appearance lookups to the selected year. The bundled ranking snapshot is only for 2026. Ranking lists through 2025 live under `/Archiv/hmm/hmm{year}/`; 2026 and newer seasons use `/hmm{year}/`. Team appearance results use the year query parameter and can still be served by the results endpoint for archived seasons.
 
+The HMM season 2021 was canceled due to the COVID-19 pandemic; there are no ranking data for that year.
+
 Manual higher-league appearance inputs are evaluated as entered; do not require a blanket completeness-confirmation checkbox. Keep the separate §16 permit confirmation for late registrations.
 
 **Why:** The user explicitly said these data do not need to be confirmed.

@@ -13,6 +13,9 @@ const port = Number(process.env.PORT) || 5000;
 const production = process.env.NODE_ENV === 'production';
 const leagueSchema = z.enum(TARGET_LEAGUES);
 const seasonSchema = z.coerce.number().int().min(2000).max(2100);
+const cancelledSeasons = new Map<number, string>([
+  [2021, 'Die HMM-Saison 2021 wurde aufgrund der COVID-19-Pandemie abgesagt; es gibt keine Ranglistendaten.'],
+]);
 const seedData = JSON.parse(
   readFileSync(new URL('./data/hmm2026-seed.json', import.meta.url), 'utf8'),
 ) as RankingData;
@@ -47,11 +50,12 @@ function getSeasonCache(season: number): SeasonCache {
 function status(season: number): DataStatus {
   const entry = getSeasonCache(season);
   const data = entry.data;
+  const cancellationReason = cancelledSeasons.get(season);
   const sourceDescription = entry.sourceMode === 'bundled'
     ? `Offline-Kopie der HMM-${season}-Rangliste${data?.sourceDate ? `, Quellenstand ${data.sourceDate}` : ''}.`
     : data
       ? `Rangliste der HMM-Saison ${season}, Quellenstand ${data.sourceDate ?? 'nicht angegeben'}.`
-      : `Ranglistendaten für die HMM-Saison ${season} sind nicht verfügbar.`;
+      : cancellationReason ?? `Ranglistendaten für die HMM-Saison ${season} sind nicht verfügbar.`;
   return {
     season,
     available: data !== null,
@@ -61,18 +65,20 @@ function status(season: number): DataStatus {
     playerCount: data?.players.length ?? 0,
     teamCount: data?.teams.length ?? 0,
     sourceClubCount: data?.sourceClubCount ?? 0,
-    sourceUrl: getRankingSourceUrl(season),
+    sourceUrl: cancellationReason ? '' : getRankingSourceUrl(season),
     warnings: [
       sourceDescription,
       ...(entry.refreshError ? [entry.refreshError] : []),
       'Einsatzhistorien werden für den ausgewählten Verein aus den offiziellen Einzelergebnissen geladen.',
       'Einsätze in höheren Ligen sind nicht automatisch enthalten und müssen für §14 manuell angegeben werden.',
     ],
-    error: entry.refreshError,
+    error: cancellationReason ?? entry.refreshError,
   };
 }
 
 async function refresh(season: number): Promise<RankingData> {
+  const cancellationReason = cancelledSeasons.get(season);
+  if (cancellationReason) throw new Error(cancellationReason);
   const entry = getSeasonCache(season);
   if (entry.refreshPromise) return entry.refreshPromise;
   entry.lastAttemptAt = Date.now();
@@ -97,6 +103,8 @@ async function refresh(season: number): Promise<RankingData> {
 }
 
 async function ensureSeasonData(season: number): Promise<RankingData> {
+  const cancellationReason = cancelledSeasons.get(season);
+  if (cancellationReason) throw new Error(cancellationReason);
   const entry = getSeasonCache(season);
   if (entry.data) return entry.data;
   if (entry.refreshError && Date.now() - entry.lastAttemptAt < 60_000) {
