@@ -22,64 +22,71 @@ export function parseRankingPage(html: string, fetchedAt = new Date().toISOStrin
   const players: Player[] = [];
   const teams: Team[] = [];
   const knownCodes = new Set(CLUBS.map(({ code }) => code));
+  const sectionStates = new Map<unknown, {
+    currentClubCode: string | null;
+    currentTeam: Team | null;
+    reserveList: boolean;
+  }>();
 
-  $('a[id]').each((_, element) => {
-    const clubCode = $(element).attr('id')?.toUpperCase();
-    if (!clubCode || !knownCodes.has(clubCode)) return;
-    const section = $(element).closest('div');
-    let currentTeam: Team | null = null;
-    let reserveList = false;
-
-    section.find('pre').each((_, pre) => {
-      const lines = $(pre).text().split(/\r?\n/).map((line) => line.replace(/\u00a0/g, ' '));
-      for (const line of lines) {
-        if (/Reserveliste/i.test(line)) {
-          reserveList = true;
-          currentTeam = null;
-          continue;
-        }
-
-        const teamMatch = line.match(/^\s*([A-Z]{3})\s+(\d+)\s+(.+)$/);
-        const foundLeague = line.match(leaguePattern);
-        if (teamMatch?.[1] === clubCode && foundLeague) {
-          const league = LEAGUES.find((item) => item.toLowerCase() === foundLeague[1].toLowerCase()) as League;
-          const leagueIndex = teamMatch[3].toLowerCase().indexOf(foundLeague[1].toLowerCase());
-          currentTeam = {
-            clubCode,
-            number: Number(teamMatch[2]),
-            league,
-            division: teamMatch[3].slice(leagueIndex + foundLeague[1].length).trim(),
-          };
-          teams.push(currentTeam);
-          reserveList = false;
-          continue;
-        }
-
-        const playerMatch = line.match(/^\s*(\d{1,3})(a?)\s*(.+?)\s*$/);
-        if (!playerMatch) continue;
-        const ranking = `${playerMatch[1]}${playerMatch[2]}`;
-        let nameAndRating = playerMatch[3].trim();
-        const ratingMatch = nameAndRating.match(/\s{2,}(\d+)\s+-/);
-        let rating: number | null = null;
-        if (ratingMatch?.index !== undefined) {
-          rating = Number(ratingMatch[1]);
-          nameAndRating = nameAndRating.slice(0, ratingMatch.index).trim();
-        }
-        if (!nameAndRating || /^\d{4,}$/.test(nameAndRating)) continue;
-
-        players.push({
-          clubCode,
-          ranking,
-          name: nameAndRating,
-          teamNumber: currentTeam?.number ?? null,
-          league: currentTeam?.league ?? null,
-          reserve: reserveList || !currentTeam,
-          lateRegistration: playerMatch[2] === 'a',
-          inactive: false,
-          rating,
-        });
+  // Archive markup varies: some years use club anchors, others put data in
+  // plain preformatted blocks. Team headers themselves carry the club code.
+  $('pre').each((_, pre) => {
+    const sectionElement = $(pre).closest('div').get(0) ?? $(pre).parent().get(0);
+    if (!sectionElement) return;
+    let state = sectionStates.get(sectionElement);
+    if (!state) {
+      state = { currentClubCode: null, currentTeam: null, reserveList: false };
+      sectionStates.set(sectionElement, state);
+    }
+    const lines = $(pre).text().split(/\r?\n/).map((line) => line.replace(/\u00a0/g, ' '));
+    for (const line of lines) {
+      if (/Reserveliste/i.test(line)) {
+        state.reserveList = true;
+        state.currentTeam = null;
+        continue;
       }
-    });
+
+      const teamMatch = line.match(/^\s*([A-Z]{3})\s+(\d+)\s+(.+)$/);
+      const foundLeague = line.match(leaguePattern);
+      if (teamMatch && knownCodes.has(teamMatch[1]) && foundLeague) {
+        state.currentClubCode = teamMatch[1];
+        const league = LEAGUES.find((item) => item.toLowerCase() === foundLeague[1].toLowerCase()) as League;
+        const leagueIndex = teamMatch[3].toLowerCase().indexOf(foundLeague[1].toLowerCase());
+        state.currentTeam = {
+          clubCode: state.currentClubCode,
+          number: Number(teamMatch[2]),
+          league,
+          division: teamMatch[3].slice(leagueIndex + foundLeague[1].length).trim(),
+        };
+        teams.push(state.currentTeam);
+        state.reserveList = false;
+        continue;
+      }
+
+      const playerMatch = line.match(/^\s*(\d{1,3})(a?)\s*(.+?)\s*$/);
+      if (!playerMatch || !state.currentClubCode) continue;
+      const ranking = `${playerMatch[1]}${playerMatch[2]}`;
+      let nameAndRating = playerMatch[3].trim();
+      const ratingMatch = nameAndRating.match(/\s{2,}(\d+)\s+-/);
+      let rating: number | null = null;
+      if (ratingMatch?.index !== undefined) {
+        rating = Number(ratingMatch[1]);
+        nameAndRating = nameAndRating.slice(0, ratingMatch.index).trim();
+      }
+      if (!nameAndRating || /^\d{4,}$/.test(nameAndRating)) continue;
+
+      players.push({
+        clubCode: state.currentClubCode,
+        ranking,
+        name: nameAndRating,
+        teamNumber: state.currentTeam?.number ?? null,
+        league: state.currentTeam?.league ?? null,
+        reserve: state.reserveList || !state.currentTeam,
+        lateRegistration: playerMatch[2] === 'a',
+        inactive: false,
+        rating,
+      });
+    }
   });
 
   const sourceDate = $('small').toArray()

@@ -15,6 +15,12 @@ Archived team divisions can include a leading dash, such as `- A`, while the ind
 
 **How to apply:** Normalize the division label when building the results URL; retain the original label for display.
 
+Archived ranking pages use different markup across years, including anchor IDs, named anchors, container IDs, and plain preformatted club sections.
+
+**Why:** The parser previously treated older archive seasons as unavailable because it only searched for anchor IDs and missed the team headers embedded in legacy page sections.
+
+**How to apply:** Parse team headers from the page's preformatted sections, keep roster state scoped to each club section, and verify each supported archive season against its source page.
+
 Manual higher-league appearance inputs are evaluated as entered; do not require a blanket completeness-confirmation checkbox. Keep the separate §16 permit confirmation for late registrations.
 
 **Why:** The user explicitly said these data do not need to be confirmed.

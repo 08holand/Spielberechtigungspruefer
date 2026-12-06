@@ -140,6 +140,31 @@ STP 2 Kreisliga BDi
   assert.equal(parsed.players[0].name, 'Müller, Anna');
 });
 
+test('parses archived ranking blocks with varying club locator markup', () => {
+  const clubSections = [
+    `<div id="STP"><h3>STP</h3><pre>
+STP 1 Kreisliga - A
+  1 Müller, Anna                1700 - 50
+</pre></div>`,
+    `<div><a name="STP"></a><h3>STP</h3><pre>
+STP 1 Kreisliga - A
+  1 Müller, Anna                1700 - 50
+</pre></div>`,
+    `<pre>
+STP 1 Kreisliga - A
+  1 Müller, Anna                1700 - 50
+</pre>`,
+  ];
+
+  for (const section of clubSections) {
+    const parsed = parseRankingPage(`<html><body>${section}</body></html>`);
+    assert.equal(parsed.teams.length, 1);
+    assert.equal(parsed.teams[0].clubCode, 'STP');
+    assert.equal(parsed.teams[0].division, '- A');
+    assert.equal(parsed.players[0].name, 'Müller, Anna');
+  }
+});
+
 test('builds season-specific ranking URLs and records the selected season source', () => {
   assert.equal(getRankingSourceUrl(2026), 'https://www.hamburger-schachverband.de/hmm2026/hmm2026_ranglisten.htm');
   assert.equal(getRankingSourceUrl(2025), 'https://www.hamburger-schachverband.de/Archiv/hmm/hmm2025/hmm2025_ranglisten.htm');
