@@ -17,6 +17,15 @@ test('maps a roster team to the federation individual-results page', () => {
   assert.match(priorSeasonResult.url, /j=2025/);
 });
 
+test('maps archived divisions written with a leading dash', () => {
+  const team: Team = { clubCode: 'STP', number: 4, league: 'Stadtliga', division: '- A' };
+  const result = getTeamResultsUrl(team, 2024);
+  assert.ok(result);
+  assert.equal(result.classCode, 'sa');
+  assert.match(result.url, /m=FC\+St\.\+Pauli\+IV/);
+  assert.match(result.url, /j=2024/);
+});
+
 test('counts only populated round cells, not totals or rating columns', () => {
   const html = `<html><body><p>Stand: 24.06.2026</p><table>
     <tr><td>Nr.</td><td>Name / Runde</td><td>1 VDF</td><td>2 SFR</td><td>3 BBK</td><td>Gesamt</td><td>DWZ Neu</td></tr>

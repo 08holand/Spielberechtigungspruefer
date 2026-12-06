@@ -9,6 +9,12 @@ Season selection must route both ranking lists and appearance lookups to the sel
 
 The HMM season 2021 was canceled due to the COVID-19 pandemic; there are no ranking data for that year.
 
+Archived team divisions can include a leading dash, such as `- A`, while the individual-results endpoint needs only the division letter.
+
+**Why:** The 2024 rankings used this label format, which otherwise prevented the checker from finding any team results.
+
+**How to apply:** Normalize the division label when building the results URL; retain the original label for display.
+
 Manual higher-league appearance inputs are evaluated as entered; do not require a blanket completeness-confirmation checkbox. Keep the separate §16 permit confirmation for late registrations.
 
 **Why:** The user explicitly said these data do not need to be confirmed.

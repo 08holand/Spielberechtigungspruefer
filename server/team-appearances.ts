@@ -85,7 +85,7 @@ function toRoman(value: number): string {
 export function getTeamResultsUrl(team: Team, season = DEFAULT_SEASON): { teamName: string; classCode: string; url: string } | null {
   const baseName = TEAM_LABELS[team.clubCode];
   const leagueCode = LEAGUE_CODES[team.league];
-  const divisionLetter = team.division.trim().match(/^([A-Z])/i)?.[1]?.toLowerCase();
+  const divisionLetter = team.division.trim().match(/^[\s\-–]*([A-Z])/i)?.[1]?.toLowerCase();
   if (!baseName || !leagueCode || !divisionLetter || !Number.isInteger(team.number) || team.number < 1) {
     return null;
   }
