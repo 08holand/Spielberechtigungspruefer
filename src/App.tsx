@@ -159,6 +159,9 @@ function ResultCard({ result }: { result: EligibilityResult }) {
 }
 
 function App() {
+  const startsExpanded = typeof window === 'undefined' || window.matchMedia('(min-width: 701px)').matches;
+  const [dataCardOpen, setDataCardOpen] = useState(startsExpanded);
+  const [guideCardOpen, setGuideCardOpen] = useState(startsExpanded);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [dataStatus, setDataStatus] = useState<DataStatus | null>(null);
@@ -460,54 +463,64 @@ function App() {
           </section>
 
           <aside className="side-column" aria-label="Datenstand und Hinweise">
-            <section className="data-card">
-              <div className="data-head">
+            <details className="data-card" open={dataCardOpen} onToggle={(event) => setDataCardOpen(event.currentTarget.open)}>
+              <summary className="data-head">
                 <h3>Datenlage</h3>
-                <div className="data-icon"><Database size={16} aria-hidden="true" /></div>
-              </div>
-              <div className={`data-status ${available ? '' : 'offline'}`}>
-                <span className="status-led" />
-                {dataStatus ? available ? dataStatus.sourceMode === 'bundled' ? 'Lokale Ranglisten-Kopie' : 'Live-Ranglistendaten' : 'Daten derzeit nicht verfügbar' : !validSeason ? 'Saisonjahr ungültig' : loadError ? 'Verbindung nicht möglich' : 'Datenstatus wird geladen'}
-              </div>
-              <p className="data-description">
-                {dataStatus?.error || (available
-                  ? `Die Prüfung stützt sich auf den Ranglistenstand der HMM ${seasonNumber}. Manuelle Angaben zu höheren Ligen werden direkt berücksichtigt.`
-                  : `Für HMM ${seasonNumber} sind derzeit keine Ranglistendaten verfügbar. Eine Prüfung ist erst möglich, wenn die Saisonquelle verfügbar ist.`)}
-              </p>
-              <p className="scope-note"><strong>Geltungsbereich:</strong> HMM-Ergebnisse werden automatisch geladen. Einsätze aus Oberliga, Bundesliga und weiteren höheren Ligen müssen manuell für §14 ergänzt werden.</p>
-              <div className="data-stats">
-                <div className="data-stat"><strong>{dataStatus?.playerCount ?? '—'}</strong><span>Spieler erfasst</span></div>
-                <div className="data-stat"><strong>{dataStatus?.teamCount ?? '—'}</strong><span>Mannschaften</span></div>
-                <div className="data-stat"><strong>{dataStatus?.sourceClubCount ?? '—'}</strong><span>Vereine in Quelle</span></div>
-              </div>
-              <div className="data-metadata">
-                <div className="metadata-row"><span>Letzter Abruf</span><strong>{formatDate(dataStatus?.fetchedAt)}</strong></div>
-                <div className="metadata-row"><span>Stand der Quelle</span><strong>{dataStatus?.sourceDate ?? 'Nicht angegeben'}</strong></div>
-                 <div className="metadata-row"><span>Datensatz</span><strong>HMM {dataStatus?.season ?? seasonNumber} Ranglisten</strong></div>
-                {dataStatus?.sourceUrl && (
-                  <div className="metadata-row"><span>Quelle</span><a href={dataStatus.sourceUrl} target="_blank" rel="noreferrer">HSchV öffnen <ExternalLink size={10} aria-hidden="true" /></a></div>
-                )}
-              </div>
-              {(dataWarningCount > 0 || loadError) && (
-                <div className="data-warning"><AlertTriangle size={13} aria-hidden="true" />
-                  <span>{loadError ? 'Der Status konnte nicht vollständig abgerufen werden.' : `${dataWarningCount} Hinweis${dataWarningCount === 1 ? '' : 'e'} zur Datenquelle.`} {dataStatus?.warnings.join(' ')}</span>
+                <span className="data-head-actions">
+                  <span className="data-icon"><Database size={16} aria-hidden="true" /></span>
+                  <ChevronDown className="collapse-chevron" size={18} aria-hidden="true" />
+                </span>
+              </summary>
+              <div className="data-content">
+                <div className={`data-status ${available ? '' : 'offline'}`}>
+                  <span className="status-led" />
+                  {dataStatus ? available ? dataStatus.sourceMode === 'bundled' ? 'Lokale Ranglisten-Kopie' : 'Live-Ranglistendaten' : 'Daten derzeit nicht verfügbar' : !validSeason ? 'Saisonjahr ungültig' : loadError ? 'Verbindung nicht möglich' : 'Datenstatus wird geladen'}
                 </div>
-              )}
-              <button className="secondary-button" type="button" onClick={handleRefresh} disabled={isRefreshing} style={{ marginTop: 16 }}>
-                <RefreshCw size={12} className={isRefreshing ? 'spin' : ''} aria-hidden="true" />
-                {isRefreshing ? 'Daten werden aktualisiert …' : 'Daten aktualisieren'}
-              </button>
-            </section>
-
-            <section className="guide-card">
-              <div className="guide-title"><FileCheck2 size={17} aria-hidden="true" /> So lesen Sie das Ergebnis</div>
-              <p>Die Prüfung ordnet Daten und Regeln ein. Sie macht sichtbar, wo eine Entscheidung belastbar ist und wo es noch Rückfragen braucht.</p>
-              <div className="guide-steps">
-                <div className="guide-step"><span className="guide-step-num">01</span><div><strong>Rangliste</strong><span>Verein und Nummer müssen zum HMM-Datensatz passen.</span></div></div>
-                 <div className="guide-step"><span className="guide-step-num">02</span><div><strong>Einsatzregeln</strong><span>§13 bis §16 werden geprüft; externe Einsätze werden nach §14 manuell berücksichtigt.</span></div></div>
-                <div className="guide-step"><span className="guide-step-num">03</span><div><strong>Offene Punkte</strong><span>Unbekanntes bleibt als offen markiert — nicht als Freigabe.</span></div></div>
+                <p className="data-description">
+                  {dataStatus?.error || (available
+                    ? `Die Prüfung stützt sich auf den Ranglistenstand der HMM ${seasonNumber}. Manuelle Angaben zu höheren Ligen werden direkt berücksichtigt.`
+                    : `Für HMM ${seasonNumber} sind derzeit keine Ranglistendaten verfügbar. Eine Prüfung ist erst möglich, wenn die Saisonquelle verfügbar ist.`)}
+                </p>
+                <p className="scope-note"><strong>Geltungsbereich:</strong> HMM-Ergebnisse werden automatisch geladen. Einsätze aus Oberliga, Bundesliga und weiteren höheren Ligen müssen manuell für §14 ergänzt werden.</p>
+                <div className="data-stats">
+                  <div className="data-stat"><strong>{dataStatus?.playerCount ?? '—'}</strong><span>Spieler erfasst</span></div>
+                  <div className="data-stat"><strong>{dataStatus?.teamCount ?? '—'}</strong><span>Mannschaften</span></div>
+                  <div className="data-stat"><strong>{dataStatus?.sourceClubCount ?? '—'}</strong><span>Vereine in Quelle</span></div>
+                </div>
+                <div className="data-metadata">
+                  <div className="metadata-row"><span>Letzter Abruf</span><strong>{formatDate(dataStatus?.fetchedAt)}</strong></div>
+                  <div className="metadata-row"><span>Stand der Quelle</span><strong>{dataStatus?.sourceDate ?? 'Nicht angegeben'}</strong></div>
+                  <div className="metadata-row"><span>Datensatz</span><strong>HMM {dataStatus?.season ?? seasonNumber} Ranglisten</strong></div>
+                  {dataStatus?.sourceUrl && (
+                    <div className="metadata-row"><span>Quelle</span><a href={dataStatus.sourceUrl} target="_blank" rel="noreferrer">HSchV öffnen <ExternalLink size={10} aria-hidden="true" /></a></div>
+                  )}
+                </div>
+                {(dataWarningCount > 0 || loadError) && (
+                  <div className="data-warning"><AlertTriangle size={13} aria-hidden="true" />
+                    <span>{loadError ? 'Der Status konnte nicht vollständig abgerufen werden.' : `${dataWarningCount} Hinweis${dataWarningCount === 1 ? '' : 'e'} zur Datenquelle.`} {dataStatus?.warnings.join(' ')}</span>
+                  </div>
+                )}
+                <button className="secondary-button" type="button" onClick={handleRefresh} disabled={isRefreshing} style={{ marginTop: 16 }}>
+                  <RefreshCw size={12} className={isRefreshing ? 'spin' : ''} aria-hidden="true" />
+                  {isRefreshing ? 'Daten werden aktualisiert …' : 'Daten aktualisieren'}
+                </button>
               </div>
-            </section>
+            </details>
+
+            <details className="guide-card" open={guideCardOpen} onToggle={(event) => setGuideCardOpen(event.currentTarget.open)}>
+              <summary className="guide-title">
+                <span className="guide-title-label"><FileCheck2 size={17} aria-hidden="true" /> So lesen Sie das Ergebnis</span>
+                <ChevronDown className="collapse-chevron" size={18} aria-hidden="true" />
+              </summary>
+              <div className="guide-content">
+                <p>Die Prüfung ordnet Daten und Regeln ein. Sie macht sichtbar, wo eine Entscheidung belastbar ist und wo es noch Rückfragen braucht.</p>
+                <div className="guide-steps">
+                  <div className="guide-step"><span className="guide-step-num">01</span><div><strong>Rangliste</strong><span>Verein und Nummer müssen zum HMM-Datensatz passen.</span></div></div>
+                  <div className="guide-step"><span className="guide-step-num">02</span><div><strong>Einsatzregeln</strong><span>§13 bis §16 werden geprüft; externe Einsätze werden nach §14 manuell berücksichtigt.</span></div></div>
+                  <div className="guide-step"><span className="guide-step-num">03</span><div><strong>Offene Punkte</strong><span>Unbekanntes bleibt als offen markiert — nicht als Freigabe.</span></div></div>
+                </div>
+              </div>
+            </details>
           </aside>
         </div>
 
