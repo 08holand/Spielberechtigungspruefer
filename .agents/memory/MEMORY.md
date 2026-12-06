@@ -1,1 +1,2 @@
 - [HMM season sources](hmm-appearance-data.md) — use team result pages for appearances; never substitute 2026 data when another season source is unavailable.
+- [Production startup checks](production-verification.md) — verify npm start as well as the build; Preview bypasses production-only routing.

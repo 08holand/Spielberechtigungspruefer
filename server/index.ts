@@ -225,7 +225,7 @@ if (!production) {
   app.use(vite.middlewares);
 } else {
   app.use(express.static('dist'));
-  app.get('*', (_req, res) => res.sendFile('index.html', { root: 'dist' }));
+  app.get('/{*path}', (_req, res) => res.sendFile('index.html', { root: 'dist' }));
 }
 
 app.listen(port, '0.0.0.0', () => {
