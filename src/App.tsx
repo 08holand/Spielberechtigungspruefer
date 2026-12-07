@@ -85,7 +85,7 @@ function ResultCard({ result }: { result: EligibilityResult }) {
           <div className="player-details">
             <div className="player-line"><span>Ranglistennummer</span><strong>{player.ranking}</strong></div>
             <div className="player-line"><span>Verein</span><strong>{player.clubCode}</strong></div>
-            <div className="player-line"><span>Ranglisten-Team</span><strong>{player.teamNumber ? `Mannschaft ${player.teamNumber}` : 'Nicht zugeordnet'}</strong></div>
+            <div className="player-line"><span>Ranglisten-Team</span><strong>{player.teamNumber ? `Mannschaft ${player.teamNumber}` : 'Reserve'}</strong></div>
             {target && <div className="player-line"><span>Zielmannschaft</span><strong>{target.number}. · {target.league}</strong></div>}
             {result.teamAppearances && (
               <div className="team-appearance">
