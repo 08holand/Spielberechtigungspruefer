@@ -370,6 +370,18 @@ function App() {
                     <span className="field-hint" id="season-hint">Jahr der HMM; Daten werden für diese Saison geladen.</span>
                   </div>
 
+                  <div className="field full">
+                    <label className="field-label" htmlFor="club"><Users size={14} aria-hidden="true" /> Verein <span className="required">Pflichtfeld</span></label>
+                    <div className="input-wrap">
+                      <select id="club" className="control select-control" value={selectedClub} onChange={(event) => { setSelectedClub(event.target.value); setResult(null); }} disabled={clubs.length === 0}>
+                        {clubs.length === 0 && <option value="">Vereine nicht verfügbar</option>}
+                        {clubs.map((club) => <option key={club.code} value={club.code}>{club.code} — {club.name}</option>)}
+                      </select>
+                      <ChevronDown className="select-chevron" size={15} aria-hidden="true" />
+                    </div>
+                    <span className="field-hint">{selectedClubName}</span>
+                  </div>
+
                   <div className="field">
                     <label className="field-label" htmlFor="ranking"><Hash size={14} aria-hidden="true" /> Ranglistennummer <span className="required">Pflichtfeld</span></label>
                     <div className="input-wrap">
@@ -394,18 +406,6 @@ function App() {
                       <ChevronDown className="select-chevron" size={15} aria-hidden="true" />
                     </div>
                     <span className="field-hint">Liga, in der der Spieler eingesetzt werden soll.</span>
-                  </div>
-
-                  <div className="field full">
-                    <label className="field-label" htmlFor="club"><Users size={14} aria-hidden="true" /> Verein <span className="required">Pflichtfeld</span></label>
-                    <div className="input-wrap">
-                      <select id="club" className="control select-control" value={selectedClub} onChange={(event) => { setSelectedClub(event.target.value); setResult(null); }} disabled={clubs.length === 0}>
-                        {clubs.length === 0 && <option value="">Vereine nicht verfügbar</option>}
-                        {clubs.map((club) => <option key={club.code} value={club.code}>{club.code} — {club.name}</option>)}
-                      </select>
-                      <ChevronDown className="select-chevron" size={15} aria-hidden="true" />
-                    </div>
-                    <span className="field-hint">{selectedClubName}</span>
                   </div>
 
                   <div className="field full">
