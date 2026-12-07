@@ -101,10 +101,8 @@ export function evaluateEligibility(
     rules.push(check('§13', 'Spiel in einer niedrigeren Mannschaft', `Die Meldung für Mannschaft ${player.teamNumber} belegt keine Spielberechtigung für die niedrigere Mannschaft ${targetTeam.number}.`, 'fail'));
   } else {
     const parallelClass = targetTeam.league === player.league;
-    if (parallelClass && parallelTeamUsed) {
-      rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie weist bereits einen Einsatz in einer anderen Mannschaft derselben oder parallelen Klasse aus.', 'fail'));
-    } else if (parallelClass && !historyComplete) {
-      rules.push(check('§15', 'Parallele Mannschaften', 'Die Einsatzhistorie ist nicht vollständig genug, um parallele Mannschaftseinsätze auszuschließen.', 'unknown'));
+    if (parallelClass) {
+      rules.push(check('§15', 'Parallele Mannschaften', `Der Spieler ist für Mannschaft ${player.teamNumber} gemeldet und darf nicht für eine andere Mannschaft derselben oder parallelen Liga spielen.`, 'fail'));
     } else if (hasSubstituteLimitReached) {
       rules.push(check('§15', 'Ersatzeinsätze', `Bereits ${recordedSubstituteAppearances} Ersatzeinsätze aus einer niedrigeren Mannschaft erfasst.`, 'fail'));
     } else if (!historyComplete) {
@@ -122,7 +120,9 @@ export function evaluateEligibility(
 
   const hasFailure = rules.some((rule) => rule.status === 'fail');
   const hasUnknown = rules.some((rule) => rule.status === 'unknown');
-  const isSubstitute = player.reserve || Boolean(targetTeam && player.teamNumber !== targetTeam.number);
+  const isSubstitute = player.reserve || Boolean(
+    targetTeam && player.teamNumber !== targetTeam.number && targetTeam.league !== player.league,
+  );
   const substituteHistoryConfirmed = historyComplete || recordedSubstituteAppearances >= 3;
   const remainingSubstitutions = substituteHistoryConfirmed && isSubstitute && !(player.reserve && lowestTeamNumber === targetTeam?.number)
     ? Math.max(0, 3 - substituteAppearances)

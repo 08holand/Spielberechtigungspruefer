@@ -72,6 +72,30 @@ test('blocks a player who already appeared for a parallel team in the same leagu
   assert.match(result?.checks.find((item) => item.paragraph === '§15' && item.status === 'fail')?.detail ?? '', /andere Mannschaft derselben oder parallelen Klasse/);
 });
 
+test('blocks a rostered player from another team in the same league without prior appearances', () => {
+  const data: RankingData = {
+    ...fixture,
+    teams: [...fixture.teams, { clubCode: 'STP', number: 4, league: 'Kreisliga', division: 'BDi' }],
+  };
+
+  const result = evaluateEligibility(data, {
+    clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 4,
+  }, appearanceHistory([]));
+
+  assert.equal(result?.verdict, 'ineligible');
+  assert.ok(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'));
+  assert.equal(result?.remainingSubstitutions, null);
+});
+
+test('allows a rostered player to play for their assigned team in the same league', () => {
+  const result = evaluateEligibility(fixture, {
+    clubCode: 'STP', ranking: '11', targetLeague: 'Kreisliga', targetTeam: 2,
+  }, appearanceHistory([]));
+
+  assert.ok(result?.checks.some((item) => item.paragraph === '§13' && item.status === 'pass'));
+  assert.equal(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'), false);
+});
+
 test('omits Landesliga from target options but keeps it in HMM roster parsing', () => {
   assert.deepEqual(TARGET_LEAGUES, ['Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse']);
 });
