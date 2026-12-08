@@ -10,7 +10,8 @@ test('maps a roster team to the federation individual-results page', () => {
   assert.equal(result.teamName, 'FC St. Pauli VI');
   assert.equal(result.classCode, 'ad');
   assert.match(result.url, /hmmeinzelspieler\.php\?/);
-  assert.match(result.url, /m=FC\+St\.\+Pauli\+VI/);
+  assert.match(result.url, /mannschaft=FC\+St\.\+Pauli\+VI/);
+  assert.match(result.url, /klasse=ad/);
   assert.match(result.url, /j=2026/);
   const priorSeasonResult = getTeamResultsUrl(team, 2025);
   assert.ok(priorSeasonResult);
@@ -22,8 +23,19 @@ test('maps archived divisions written with a leading dash', () => {
   const result = getTeamResultsUrl(team, 2024);
   assert.ok(result);
   assert.equal(result.classCode, 'sa');
-  assert.match(result.url, /m=FC\+St\.\+Pauli\+IV/);
+  assert.match(result.url, /mannschaft=FC\+St\.\+Pauli\+IV/);
   assert.match(result.url, /j=2024/);
+});
+
+test('maps Niendorf teams to the official 2027 results URL', () => {
+  const team: Team = { clubCode: 'NIE', number: 2, league: 'Kreisliga', division: 'A' };
+  const result = getTeamResultsUrl(team, 2027);
+  assert.ok(result);
+  assert.equal(result.teamName, 'NIE II');
+  assert.equal(result.classCode, 'ba');
+  assert.match(result.url, /mannschaft=NIE\+II/);
+  assert.match(result.url, /klasse=ba/);
+  assert.match(result.url, /j=2027/);
 });
 
 test('counts only populated round cells, not totals or rating columns', () => {

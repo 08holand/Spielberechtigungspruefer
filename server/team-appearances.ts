@@ -32,7 +32,7 @@ const TEAM_LABELS: Record<string, string> = {
   LUP: 'Lurup',
   MAT: 'Marmstorf',
   MUE: 'Mümmelmannsberg',
-  NIE: 'Niendorf',
+  NIE: 'NIE',
   PIN: 'Pinneberg',
   ROE: 'Rösselsprung',
   SAS: 'Sasel',
@@ -92,7 +92,7 @@ export function getTeamResultsUrl(team: Team, season = DEFAULT_SEASON): { teamNa
 
   const teamName = `${baseName} ${toRoman(team.number)}`;
   const classCode = `${leagueCode}${divisionLetter}`;
-  const query = new URLSearchParams({ m: teamName, kl: classCode, j: String(season), dwz: '1' });
+  const query = new URLSearchParams({ mannschaft: teamName, klasse: classCode, j: String(season), dwz: '1' });
   return {
     teamName,
     classCode,
