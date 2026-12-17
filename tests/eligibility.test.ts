@@ -96,6 +96,52 @@ test('allows a rostered player to play for their assigned team in the same leagu
   assert.equal(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'), false);
 });
 
+test('allows Bezirksliga round 1 before later Landesliga appearances', () => {
+  const targetRound = 1;
+  const data: RankingData = {
+    ...fixture,
+    teams: [
+      { clubCode: 'STP', number: 1, league: 'Landesliga', division: 'A' },
+      { clubCode: 'STP', number: 2, league: 'Bezirksliga', division: 'A' },
+    ],
+    players: [{
+      ...fixture.players[0],
+      teamNumber: 1,
+      league: 'Landesliga',
+    }],
+  };
+  const history: TeamAppearanceHistory = {
+    assignments: [2, 3, 4].map((round) => ({
+      round,
+      teamNumber: 1,
+      teamName: 'FC St. Pauli I',
+      league: 'Landesliga',
+    })),
+    teams: [],
+    checkedTeams: 1,
+    availableTeams: 1,
+    complete: true,
+    unavailableTeams: [],
+    sourceDate: '24.06.2026',
+  };
+
+  assert.ok(history.assignments.every((appearance) => appearance.round > targetRound));
+  const result = evaluateEligibility(data, {
+    clubCode: 'STP',
+    ranking: '11',
+    targetLeague: 'Bezirksliga',
+    targetTeam: 2,
+    context: {
+      externalLeagueAppearances: 0,
+      sameRoundHigher: false,
+      parallelTeamUsed: false,
+      latePermitConfirmed: false,
+    },
+  }, history);
+
+  assert.equal(result?.verdict, 'eligible');
+});
+
 test('omits Landesliga from target options but keeps it in HMM roster parsing', () => {
   assert.deepEqual(TARGET_LEAGUES, ['Stadtliga', 'Bezirksliga', 'Kreisliga', 'Kreisklasse', 'Basisklasse']);
 });
