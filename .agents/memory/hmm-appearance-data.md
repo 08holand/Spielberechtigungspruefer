@@ -33,11 +33,11 @@ An appearance for a different team in the same league (including parallel groups
 
 **How to apply:** Compare the selected target team with the player's full-season team assignments; a different team in the same league is a §15 failure.
 
-An earlier-round Bezirksliga appearance is allowed for a player rostered in Landesliga when their Landesliga appearances are only in later rounds.
+For §14 higher-league appearances, three or more appearances do not block eligibility when the third appearance happened in a later round than the current round and no higher-league appearance occurred in the same round.
 
-**Why:** The user says a first-round Bezirksliga match happens before Landesliga appearances in rounds 2, 3, and 4, so later matches must not disqualify it retroactively.
+**Why:** The user specified that a third appearance in a higher round should not retroactively block an earlier-round HMM match, provided no other higher-league game was played in the same round.
 
-**How to apply:** Eligibility for a specific round must compare the target round with the player's HMM appearances; full-season totals alone cannot decide this case.
+**How to apply:** Check the same-round higher-league flag first (always blocks), then allow three or more higher-league appearances when the user confirms the third appearance occurred in a later round.
 
 **Why:** The direct card endpoint was blank for the supplied STP 6 example, while the official FC St. Pauli VI individual-results page showed six rounds for ranking 51. The previous 2025 ranking path guess was wrong; the federation's archive copy was confirmed under `/Archiv/hmm/hmm2025/`. The user requested season switching, Landesliga omitted as a target, and higher external appearances entered manually for §14.
 

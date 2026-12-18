@@ -39,6 +39,7 @@ export interface DataStatus {
 export interface AppearanceContext {
   externalLeagueAppearances: number;
   sameRoundHigher: boolean;
+  thirdAppearanceInHigherRound?: boolean;
   parallelTeamUsed: boolean;
   latePermitConfirmed: boolean;
 }

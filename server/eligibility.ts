@@ -16,6 +16,7 @@ function check(paragraph: string, title: string, detail: string, status: RuleChe
 const unknownContext: AppearanceContext = {
   externalLeagueAppearances: 0,
   sameRoundHigher: false,
+  thirdAppearanceInHigherRound: false,
   parallelTeamUsed: false,
   latePermitConfirmed: false,
 };
@@ -73,10 +74,12 @@ export function evaluateEligibility(
     rules.push(check('§16', 'Nachmeldung', 'Keine a-Nummer erkannt; für diesen Spieler ist die Nachmelderegel nicht einschlägig.', 'pass'));
   }
 
-  if (context.externalLeagueAppearances >= 3) {
-    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Mindestens drei Einsätze in höheren, nicht zur HMM gehörenden Ligen angegeben; ein Einsatz in einer niedrigeren HMM-Liga ist nicht zulässig.', 'fail'));
-  } else if (context.sameRoundHigher) {
+  if (context.sameRoundHigher) {
     rules.push(check('§14', 'Einsatz in derselben Runde', 'Ein Einsatz in einer höheren Spielklasse in derselben Runde schließt die Aufstellung in einer HMM-Liga aus.', 'fail'));
+  } else if (context.externalLeagueAppearances >= 3 && !context.thirdAppearanceInHigherRound) {
+    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Mindestens drei Einsätze in höheren, nicht zur HMM gehörenden Ligen angegeben; ein Einsatz in einer niedrigeren HMM-Liga ist nicht zulässig.', 'fail'));
+  } else if (context.externalLeagueAppearances >= 3 && context.thirdAppearanceInHigherRound) {
+    rules.push(check('§14', 'Einsätze in höheren Spielklassen', 'Der dritte Einsatz in einer höheren Spielklasse erfolgte erst in einer späteren Runde und kein Einsatz fand in derselben Runde statt; der Einsatz ist nach §14 zulässig.', 'pass'));
   } else {
     rules.push(check('§14', 'Einsätze in höheren Spielklassen', `Die angegebenen ${context.externalLeagueAppearances} Einsätze und der Rundeneinsatz begründen keine Sperre nach §14.`, 'pass'));
   }

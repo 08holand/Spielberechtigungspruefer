@@ -176,6 +176,7 @@ const requestSchema = z.object({
   context: z.object({
     externalLeagueAppearances: z.number().int().min(0).max(20),
     sameRoundHigher: z.boolean(),
+    thirdAppearanceInHigherRound: z.boolean().default(false),
     parallelTeamUsed: z.boolean(),
     latePermitConfirmed: z.boolean(),
   }).optional(),

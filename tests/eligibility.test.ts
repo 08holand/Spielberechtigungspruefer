@@ -96,50 +96,54 @@ test('allows a rostered player to play for their assigned team in the same leagu
   assert.equal(result?.checks.some((item) => item.paragraph === '§15' && item.status === 'fail'), false);
 });
 
-test('allows Bezirksliga round 1 before later Landesliga appearances', () => {
-  const targetRound = 1;
+test('allows Bezirksliga round 1 when the third higher-league appearance happened in a later round', () => {
   const data: RankingData = {
     ...fixture,
     teams: [
-      { clubCode: 'STP', number: 1, league: 'Landesliga', division: 'A' },
       { clubCode: 'STP', number: 2, league: 'Bezirksliga', division: 'A' },
     ],
     players: [{
       ...fixture.players[0],
-      teamNumber: 1,
-      league: 'Landesliga',
+      teamNumber: 2,
+      league: 'Bezirksliga',
     }],
   };
-  const history: TeamAppearanceHistory = {
-    assignments: [2, 3, 4].map((round) => ({
-      round,
-      teamNumber: 1,
-      teamName: 'FC St. Pauli I',
-      league: 'Landesliga',
-    })),
-    teams: [],
-    checkedTeams: 1,
-    availableTeams: 1,
-    complete: true,
-    unavailableTeams: [],
-    sourceDate: '24.06.2026',
-  };
 
-  assert.ok(history.assignments.every((appearance) => appearance.round > targetRound));
   const result = evaluateEligibility(data, {
     clubCode: 'STP',
     ranking: '11',
     targetLeague: 'Bezirksliga',
     targetTeam: 2,
     context: {
-      externalLeagueAppearances: 0,
+      externalLeagueAppearances: 3,
       sameRoundHigher: false,
+      thirdAppearanceInHigherRound: true,
       parallelTeamUsed: false,
       latePermitConfirmed: false,
     },
-  }, history);
+  }, appearanceHistory([]));
 
   assert.equal(result?.verdict, 'eligible');
+  assert.ok(result?.checks.some((item) => item.paragraph === '§14' && item.status === 'pass'));
+});
+
+test('still blocks when the third higher-league appearance is later but another happened in the same round', () => {
+  const result = evaluateEligibility(fixture, {
+    clubCode: 'STP',
+    ranking: '11',
+    targetLeague: 'Kreisliga',
+    targetTeam: 2,
+    context: {
+      externalLeagueAppearances: 3,
+      sameRoundHigher: true,
+      thirdAppearanceInHigherRound: true,
+      parallelTeamUsed: false,
+      latePermitConfirmed: false,
+    },
+  }, appearanceHistory([]));
+
+  assert.equal(result?.verdict, 'ineligible');
+  assert.ok(result?.checks.some((item) => item.paragraph === '§14' && item.status === 'fail'));
 });
 
 test('omits Landesliga from target options but keeps it in HMM roster parsing', () => {

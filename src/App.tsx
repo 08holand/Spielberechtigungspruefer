@@ -181,6 +181,7 @@ function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [externalLeagueAppearances, setExternalLeagueAppearances] = useState(0);
   const [sameRoundHigher, setSameRoundHigher] = useState(false);
+  const [thirdAppearanceInHigherRound, setThirdAppearanceInHigherRound] = useState(false);
   const [parallelTeamUsed, setParallelTeamUsed] = useState(false);
   const [latePermitConfirmed, setLatePermitConfirmed] = useState(false);
 
@@ -288,6 +289,7 @@ function App() {
     const context: AppearanceContext = {
       externalLeagueAppearances,
       sameRoundHigher,
+      thirdAppearanceInHigherRound,
       parallelTeamUsed,
       latePermitConfirmed,
     };
@@ -441,6 +443,7 @@ function App() {
                       </div>
                       <div className="history-checks">
                         <label className="check-option"><input type="checkbox" checked={sameRoundHigher} onChange={(event) => setSameRoundHigher(event.target.checked)} /> In derselben Runde bereits in einer höheren Liga eingesetzt (§14)</label>
+                        <label className="check-option"><input type="checkbox" checked={thirdAppearanceInHigherRound} onChange={(event) => setThirdAppearanceInHigherRound(event.target.checked)} /> Dritter Einsatz in einer höheren Liga erfolgte erst in einer späteren Runde als der aktuellen Runde (§14)</label>
                         <label className="check-option"><input type="checkbox" checked={parallelTeamUsed} onChange={(event) => setParallelTeamUsed(event.target.checked)} /> Bereits für ein Team derselben oder parallelen Klasse eingesetzt</label>
                       </div>
                     </div>
